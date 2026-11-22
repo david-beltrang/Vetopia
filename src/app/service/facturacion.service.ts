@@ -15,22 +15,22 @@ export class FacturacionService {
 
   /** Calcula la cuenta parcial de una hospitalización sin persistir. */
   obtenerCuenta(mascotaId: number): Observable<Cuenta> {
-    return this.http.get<Cuenta>(`${this.url}/mascotas/${mascotaId}/cuenta`);
+    return this.http.get<Cuenta>(`${this.url}/mascotas/${mascotaId}/cuenta`, { responseType: 'json' });
   }
 
   /** Da de alta la mascota y devuelve la factura emitida. */
   darDeAlta(mascotaId: number): Observable<Factura> {
-    return this.http.post<Factura>(`${this.url}/mascotas/${mascotaId}/alta`, {});
+    return this.http.post<Factura>(`${this.url}/mascotas/${mascotaId}/alta`, {}, { responseType: 'json' });
   }
 
   /** Lista las facturas de una mascota. */
   listarFacturas(mascotaId: number): Observable<FacturaResumen[]> {
-    return this.http.get<FacturaResumen[]>(`${this.url}/mascotas/${mascotaId}/facturas`);
+    return this.http.get<FacturaResumen[]>(`${this.url}/mascotas/${mascotaId}/facturas`, { responseType: 'json' });
   }
 
   /** Obtiene el detalle de una factura. */
   obtenerFactura(facturaId: number): Observable<Factura> {
-    return this.http.get<Factura>(`${this.url}/facturas/${facturaId}`);
+    return this.http.get<Factura>(`${this.url}/facturas/${facturaId}`, { responseType: 'json' });
   }
 
   /** Descarga el PDF de una factura usando la utilidad compartida. */
@@ -42,11 +42,11 @@ export class FacturacionService {
 
   /** Consulta la tarifa diaria vigente. */
   obtenerTarifa(): Observable<Tarifa> {
-    return this.http.get<Tarifa>(`${this.url}/admin/configuracion/tarifa`);
+    return this.http.get<Tarifa>(`${this.url}/admin/configuracion/tarifa`, { responseType: 'json' });
   }
 
   /** Actualiza la tarifa diaria de la clínica. */
   actualizarTarifa(tarifaDiaria: number): Observable<Tarifa> {
-    return this.http.put<Tarifa>(`${this.url}/admin/configuracion/tarifa`, { tarifaDiaria });
+    return this.http.put<Tarifa>(`${this.url}/admin/configuracion/tarifa`, { tarifaDiaria }, { responseType: 'json' });
   }
 }
