@@ -1,0 +1,13 @@
+flowchart LR
+    A[Botón Exportar PDF/Excel] --> B[ReportesService]
+    B -->|GET /api/reportes/...| C[ReporteRestController]
+    C --> D[ReporteService]
+    D --> E{Acceso permitido?}
+    E -->|no| F[403 / 404 en JSON]
+    E -->|sí| G[Builder de reporte]
+    G --> H[ReporteTabular]
+    H --> I[GeneradorReporteFactory]
+    I --> J[PdfGeneradorReporte o ExcelGeneradorReporte]
+    J --> K[ArchivoGenerado]
+    K --> L[Content-Disposition + Cache-Control: no-store]
+    L --> M[descargarArchivo en el navegador]

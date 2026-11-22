@@ -86,6 +86,13 @@ public class RestExceptionHandler {
         return construir(HttpStatus.CONFLICT, ex.getMessage(), request);
     }
 
+    // 422: un reporte supera el máximo de filas permitido.
+    @ExceptionHandler(ReporteDemasiadoGrandeException.class)
+    public ResponseEntity<ErrorResponse> manejarReporteGrande(ReporteDemasiadoGrandeException ex,
+            HttpServletRequest request) {
+        return construir(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage(), request);
+    }
+
     // 403 Forbidden: el usuario está autenticado, pero no tiene permiso sobre
     // el recurso (por ejemplo, un cliente consultando la factura de otro dueño).
     @ExceptionHandler(AccesoDenegadoException.class)

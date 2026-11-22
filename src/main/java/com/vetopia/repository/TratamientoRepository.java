@@ -3,6 +3,7 @@ package com.vetopia.repository;
 import java.util.List;
 import java.time.LocalDate;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.repository.query.Param;
 import org.springframework.data.jpa.repository.Query;
@@ -41,6 +42,47 @@ public interface TratamientoRepository extends JpaRepository<Tratamiento, Long> 
 
     @Query("SELECT COALESCE(SUM(t.droga.precioVenta - t.droga.precioCompra), 0L) FROM Tratamiento t")
     long sumGananciasAplicadas();
+
+    /** Ventas en un rango, con la misma base del dashboard (precio de venta actual). */
+    @Query("SELECT COALESCE(SUM(t.droga.precioVenta), 0L) FROM Tratamiento t "
+            + "WHERE t.fecha BETWEEN :inicio AND :fin")
+    long sumVentasEntre(@Param("inicio") LocalDate inicio, @Param("fin") LocalDate fin);
+
+    /** Ganancias en un rango, con la misma base del dashboard. */
+    @Query("SELECT COALESCE(SUM(t.droga.precioVenta - t.droga.precioCompra), 0L) FROM Tratamiento t "
+            + "WHERE t.fecha BETWEEN :inicio AND :fin")
+    long sumGananciasEntre(@Param("inicio") LocalDate inicio, @Param("fin") LocalDate fin);
+
+    /** Historial clínico con droga, veterinario y factura cargados en una sola consulta. */
+    @Query("SELECT t FROM Tratamiento t "
+            + "LEFT JOIN FETCH t.droga "
+            + "LEFT JOIN FETCH t.veterinario "
+            + "LEFT JOIN FETCH t.factura "
+            + "WHERE t.mascota.id = :mascotaId ORDER BY t.fecha ASC, t.id ASC")
+    List<Tratamiento> findHistorialPorMascota(@Param("mascotaId") Long mascotaId);
+
+    /** Detalle de ventas del rango, sin N+1 al proyectar mascota y medicamento. */
+    @Query("SELECT t FROM Tratamiento t "
+            + "LEFT JOIN FETCH t.mascota m "
+            + "LEFT JOIN FETCH m.dueno "
+            + "LEFT JOIN FETCH t.droga "
+            + "LEFT JOIN FETCH t.veterinario "
+            + "WHERE t.fecha BETWEEN :inicio AND :fin ORDER BY t.fecha ASC, t.id ASC")
+    List<Tratamiento> findVentasEntre(@Param("inicio") LocalDate inicio,
+            @Param("fin") LocalDate fin, Pageable pagina);
+
+    /** Total de filas del detalle, usado para aplicar el límite del reporte. */
+    @Query("SELECT COUNT(t) FROM Tratamiento t WHERE t.fecha BETWEEN :inicio AND :fin")
+    long contarVentasEntre(@Param("inicio") LocalDate inicio, @Param("fin") LocalDate fin);
+
+    /** Ventas y ganancias agrupadas por medicamento, en una sola consulta. */
+    @Query("SELECT d.nombre, COUNT(t), COALESCE(SUM(t.droga.precioVenta), 0L), "
+            + "COALESCE(SUM(t.droga.precioVenta - t.droga.precioCompra), 0L) "
+            + "FROM Tratamiento t JOIN t.droga d "
+            + "WHERE t.fecha BETWEEN :inicio AND :fin "
+            + "GROUP BY d.id, d.nombre ORDER BY COUNT(t) DESC, d.nombre ASC")
+    List<Object[]> ventasPorMedicamentoEntre(@Param("inicio") LocalDate inicio,
+            @Param("fin") LocalDate fin);
 
     @Query("SELECT COUNT(t) FROM Tratamiento t WHERE t.fecha >= :inicio")
     long contarDesde(@Param("inicio") LocalDate inicio);

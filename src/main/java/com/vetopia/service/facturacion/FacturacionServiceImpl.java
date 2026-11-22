@@ -6,9 +6,6 @@ import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,7 +19,6 @@ import com.vetopia.entities.Tratamiento;
 import com.vetopia.entities.mascota.Mascota;
 import com.vetopia.entities.mascota.dominio_attr.DominioEstado;
 import com.vetopia.event.MascotaDadaDeAltaEvent;
-import com.vetopia.exception.AccesoDenegadoException;
 import com.vetopia.exception.RecursoNoEncontradoException;
 import com.vetopia.exception.ReglaNegocioException;
 import com.vetopia.repository.FacturaRepository;
@@ -30,14 +26,12 @@ import com.vetopia.repository.MascotaRepository;
 import com.vetopia.repository.TratamientoRepository;
 import com.vetopia.service.dueno.DuenoService;
 import com.vetopia.service.mascota.MascotaService;
+import com.vetopia.service.seguridad.AccesoMascotaService;
 
 /** Implementación del cálculo, emisión y consulta de facturas. */
 @Service
 public class FacturacionServiceImpl implements FacturacionService {
 
-    private static final String ROL_ADMIN = "ADMIN";
-    private static final String ROL_VETERINARIO = "VETERINARIO";
-    private static final String ROL_DUENO = "DUENO";
     private static final int DIAS_MINIMOS = 1;
 
     @Autowired
@@ -45,9 +39,6 @@ public class FacturacionServiceImpl implements FacturacionService {
 
     @Autowired
     private MascotaRepository mascotaRepository;
-
-    @Autowired
-    private DuenoService duenoService;
 
     @Autowired
     private ConfiguracionService configuracionService;
@@ -60,6 +51,9 @@ public class FacturacionServiceImpl implements FacturacionService {
 
     @Autowired
     private ApplicationEventPublisher eventPublisher;
+
+    @Autowired
+    private AccesoMascotaService accesoMascotaService;
 
     @Override
     @Transactional(readOnly = true)
@@ -190,35 +184,6 @@ public class FacturacionServiceImpl implements FacturacionService {
 
     /** El personal ve todas las facturas; un cliente solo ve las de sus mascotas. */
     private void verificarAccesoFacturas(Long mascotaId) {
-        Authentication autenticacion = SecurityContextHolder.getContext().getAuthentication();
-        if (autenticacion == null || !autenticacion.isAuthenticated()) {
-            throw new AccesoDenegadoException("Debe iniciar sesión para consultar facturas.");
-        }
-
-        boolean personal = autenticacion.getAuthorities().stream()
-                .map(GrantedAuthority::getAuthority)
-                .anyMatch(rol -> ROL_ADMIN.equals(rol) || ROL_VETERINARIO.equals(rol));
-        if (personal) {
-            return;
-        }
-
-        boolean cliente = autenticacion.getAuthorities().stream()
-                .map(GrantedAuthority::getAuthority)
-                .anyMatch(ROL_DUENO::equals);
-        if (!cliente) {
-            throw new AccesoDenegadoException("No tiene permiso para consultar estas facturas.");
-        }
-
-        Dueno dueno;
-        try {
-            dueno = duenoService.obtenerPorCorreo(autenticacion.getName());
-        } catch (RecursoNoEncontradoException ex) {
-            throw new AccesoDenegadoException("No se pudo verificar la propiedad de la mascota.", ex);
-        }
-        Mascota mascota = mascotaService.obtenerMascotaPorId(mascotaId);
-        if (dueno == null || mascota.getDueno() == null
-                || !mascota.getDueno().getId().equals(dueno.getId())) {
-            throw new AccesoDenegadoException("La mascota no pertenece al cliente autenticado.");
-        }
+        accesoMascotaService.verificarAcceso(mascotaId, "facturas");
     }
 }

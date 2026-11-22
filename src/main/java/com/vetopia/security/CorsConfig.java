@@ -38,6 +38,9 @@ public class CorsConfig {
             HttpMethod.PUT.name()
         ));
 
+        // Angular necesita leer el nombre sugerido de los archivos de reportes.
+        config.setExposedHeaders(Arrays.asList(HttpHeaders.CONTENT_DISPOSITION));
+
         source.registerCorsConfiguration("/**", config);
         FilterRegistrationBean<CorsFilter> bean = new FilterRegistrationBean<CorsFilter>(new CorsFilter(source));
 

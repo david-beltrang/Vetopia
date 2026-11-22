@@ -55,6 +55,11 @@ public class SecurityConfig {
                 // solo consulte las facturas de sus propias mascotas.
                 .requestMatchers("/api/mascotas/*/facturas").authenticated()
                 .requestMatchers("/api/facturas/**").authenticated()
+                // Reportes: el historial valida la propiedad en el servicio; ventas e
+                // inventario solo son del administrador (Fase 4).
+                .requestMatchers("/api/reportes/mascotas/*/historial").authenticated()
+                .requestMatchers("/api/reportes/ventas/**").access(conTokenYRol("ADMIN"))
+                .requestMatchers("/api/reportes/inventario/**").access(conTokenYRol("ADMIN"))
                 .requestMatchers("/mascota/**").authenticated()
                 .anyRequest().permitAll()
             )

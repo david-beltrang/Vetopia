@@ -18,6 +18,9 @@ import { FooterPortalComponent } from '../../utils/footer-portal/footer-portal.c
 import { CuentaMascotaComponent } from './components/cuenta-mascota/cuenta-mascota.component';
 import { FacturasMascotaComponent } from './components/facturas-mascota/facturas-mascota.component';
 import { Factura } from '../../models/facturacion.model';
+import { BotonExportarComponent } from '../../utils/boton-exportar/boton-exportar.component';
+import { FormatoReporte } from '../../models/reportes.model';
+import { ReportesService } from '../../service/reportes.service';
 
 @Component({
   selector: 'app-ficha-clinica',
@@ -29,7 +32,8 @@ import { Factura } from '../../models/facturacion.model';
     HistorialMedicoComponent,
     CuentaMascotaComponent,
     FacturasMascotaComponent,
-    FooterPortalComponent
+    FooterPortalComponent,
+    BotonExportarComponent
   ],
   templateUrl: './ficha-clinica.component.html'
 })
@@ -42,6 +46,7 @@ export class FichaClinicaComponent implements OnInit {
   veterinarioId = 0;
   cargando: boolean = true;
   mensajeError = '';
+  mensajeReporte = '';
 
   @ViewChild(FacturasMascotaComponent) facturasComponente?: FacturasMascotaComponent;
 
@@ -51,6 +56,7 @@ export class FichaClinicaComponent implements OnInit {
   private duenoService = inject(DuenoService);
   private veterinarioService = inject(VeterinarioService);
   private tratamientoService = inject(TratamientoService);
+  private reportesService = inject(ReportesService);
 
   ngOnInit(): void {
     this.veterinarioId = Number(this.route.snapshot.queryParamMap.get('veterinarioId')) || 0;
@@ -62,6 +68,17 @@ export class FichaClinicaComponent implements OnInit {
       this.cargando = false;
       this.mensajeError = 'Parámetros inválidos';
     }
+  }
+
+  /** Descarga el historial clínico de la mascota en el formato elegido. */
+  exportarHistorial(formato: FormatoReporte): void {
+    if (!this.mascotaSeleccionada?.id) {
+      return;
+    }
+    this.mensajeReporte = '';
+    this.reportesService.descargarHistorial(this.mascotaSeleccionada.id, formato).subscribe({
+      error: (error: Error) => { this.mensajeReporte = error.message; }
+    });
   }
 
   private cargarFicha(id: number): void {

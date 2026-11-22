@@ -63,7 +63,25 @@ Endpoints:
 
 > **Limitación conocida:** desactivar una mascota desde el botón genérico de estado de la ficha clínica (AC24) **no** genera factura. El cobro solo ocurre con el flujo "Dar de alta y facturar". Los tratamientos sin facturar de esa mascota se cobrarán en el siguiente alta.
 
-La generación del PDF usa OpenPDF con el logo institucional incluido en `src/main/resources/static/images/`. Las facturas publican el evento `MascotaDadaDeAltaEvent` para que una futura fase de notificaciones pueda enviar correos sin acoplarse a la facturación.
+La generación del PDF usa OpenPDF con el logo institucional incluido en `src/main/resources/static/images/`. Las facturas publican el evento `MascotaDadaDeAltaEvent`; el envío de correos se implementó en la Fase 3 sobre la rama `feature/notificaciones-email` y debe integrarse antes de pasar a producción.
+
+## Reportes PDF y Excel (Fase 4)
+
+Los reportes se construyen en un modelo neutral (`ReporteTabular`) y se renderizan con una fábrica de estrategias: `PdfGeneradorReporte` (OpenPDF) o `ExcelGeneradorReporte` (Apache POI). Ningún endpoint devuelve entidades JPA y todos los importes siguen siendo `Long` en COP.
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| `GET` | `/api/reportes/mascotas/{id}/historial?formato=pdf\|xlsx` | Personal o dueño de la mascota | Historial médico de la mascota |
+| `GET` | `/api/reportes/ventas?mes=&anio=&formato=pdf\|xlsx` | `ADMIN` | Ventas y ganancias del mes; por omisión, el mes actual de `America/Bogota` |
+| `GET` | `/api/reportes/inventario?formato=pdf\|xlsx` | `ADMIN` | Inventario actual, con bajo umbral primero y resaltado |
+
+El parámetro `formato` admite `pdf`, `xlsx` y `excel` (sin distinción de mayúsculas); por omisión es `pdf`. Las respuestas incluyen `Content-Disposition: attachment` con nombre sanitizado y `Cache-Control: no-store`. Si el reporte supera `app.reportes.max-filas` (10 000 por defecto), el servicio devuelve `422` con un mensaje para reducir el rango.
+
+La interfaz reutiliza `descargarArchivo` y agrega el componente `app-boton-exportar` en la ficha clínica del veterinario y en el detalle de mascota del cliente. El dashboard administrativo incluye `app-panel-reportes` con selector de mes/año para ventas y descarga de inventario. Los errores llegan como `Blob` y se convierten a mensaje legible antes de mostrarse.
+
+> **Limitación conocida:** la ganancia de ventas usa el `precioCompra` **actual** de la droga, porque el tratamiento solo congela `precioVenta`. Si el costo de compra cambia después de aplicar un tratamiento, la ganancia histórica del reporte puede diferir de la real de ese momento. Dashboard y reporte comparten `EstadisticasVentasService`, por lo que ambos muestran el mismo valor.
+
+Fuentes de los diagramas: `docs/diagrams/script-class-diagram.txt`, `docs/diagrams/script-entidad-relacion.mmd` y `docs/diagrams/flujo-reportes.mmd`. Mapa de navegación y mockups: `docs/mapa-navegacion.md`.
 
 ## Backend (Spring Boot)
 

@@ -18,6 +18,12 @@ public interface FacturaRepository extends JpaRepository<Factura, Long> {
     /** Elimina las facturas de una mascota antes de borrar la mascota (AC19). */
     void deleteByMascotaId(Long mascotaId);
 
+    /** Suma de ingresos por estadía de las facturas emitidas en el rango. */
+    @Query("SELECT COALESCE(SUM(f.subtotalEstadia), 0L) FROM Factura f "
+            + "WHERE f.fechaEmision BETWEEN :inicio AND :fin")
+    long sumSubtotalEstadiaEntre(@Param("inicio") java.time.LocalDate inicio,
+            @Param("fin") java.time.LocalDate fin);
+
     /** Carga una factura junto con la mascota y su dueño para el PDF. */
     @Query("SELECT f FROM Factura f "
             + "JOIN FETCH f.mascota m "

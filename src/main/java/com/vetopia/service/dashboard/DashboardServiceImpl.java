@@ -9,6 +9,7 @@ import com.vetopia.dto.DashboardTopTratamientoDTO;
 import com.vetopia.entities.mascota.dominio_attr.DominioEstado;
 import com.vetopia.repository.MascotaRepository;
 import com.vetopia.repository.TratamientoRepository;
+import com.vetopia.service.estadisticas.EstadisticasVentasService;
 
 import java.util.List;
 import java.time.LocalDate;
@@ -23,14 +24,17 @@ public class DashboardServiceImpl implements DashboardService {
     @Autowired
     private TratamientoRepository tratamientoRepository;
 
+    @Autowired
+    private EstadisticasVentasService estadisticasVentasService;
+
     @Override
     public DashboardKpisDTO obtenerKpis() {
         return new DashboardKpisDTO(
                 mascotaRepository.count(),
                 mascotaRepository.countByEstado(DominioEstado.ACTIVO),
                 tratamientoRepository.contarDesde(LocalDate.now().minusDays(30)),
-                tratamientoRepository.sumVentasAplicadas(),
-                tratamientoRepository.sumGananciasAplicadas());
+                estadisticasVentasService.ventasTotales(),
+                estadisticasVentasService.gananciasTotales());
     }
 
     @Override

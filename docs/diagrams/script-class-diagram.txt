@@ -117,6 +117,90 @@ direction TB
 	    +actualizarTarifaDiaria(tarifa: Long)
     }
 
+    class ReporteTabular {
+        -titulo: String
+        -subtitulo: String
+        -datos: List~Dato~
+        -secciones: List~SeccionReporte~
+        -generadoEn: LocalDateTime
+    }
+
+    class SeccionReporte {
+        -titulo: String
+        -columnas: List~ColumnaReporte~
+        -filas: List~Object~
+        -filaTotales: List~Object~
+        -filasResaltadas: Set~Integer~
+        -mensajeVacio: String
+        +vacia(titulo, columnas, mensaje) : SeccionReporte
+    }
+
+    class ColumnaReporte {
+        -titulo: String
+        -tipo: TipoColumna
+    }
+
+    class Dato {
+        -etiqueta: String
+        -valor: Object
+        +texto(etiqueta, valor) : Dato
+        +moneda(etiqueta, valor) : Dato
+    }
+
+    class ArchivoGenerado {
+        -nombre: String
+        -contentType: String
+        -contenido: byte[]
+    }
+
+    class GeneradorReporte {
+        <<interface>>
+        +formato() : FormatoReporte
+        +generar(reporte: ReporteTabular) : byte[]
+    }
+
+    class GeneradorReporteFactory {
+        +obtener(formato: FormatoReporte) : GeneradorReporte
+    }
+
+    class PdfGeneradorReporte {
+        +generar(reporte: ReporteTabular) : byte[]
+    }
+
+    class ExcelGeneradorReporte {
+        +generar(reporte: ReporteTabular) : byte[]
+    }
+
+    class ReporteService {
+        +generarHistorial(mascotaId: Long, formato: FormatoReporte) : ArchivoGenerado
+        +generarVentas(mes: Integer, anio: Integer, formato: FormatoReporte) : ArchivoGenerado
+        +generarInventario(formato: FormatoReporte) : ArchivoGenerado
+    }
+
+    class HistorialMascotaReporteBuilder {
+        +construir(mascotaId: Long) : ReporteTabular
+    }
+
+    class VentasReporteBuilder {
+        +construir(mes: Integer, anio: Integer) : ReporteTabular
+    }
+
+    class InventarioReporteBuilder {
+        +construir() : ReporteTabular
+    }
+
+    class EstadisticasVentasService {
+        <<interface>>
+        +ventasEntre(inicio: LocalDate, fin: LocalDate) : long
+        +gananciasEntre(inicio: LocalDate, fin: LocalDate) : long
+    }
+
+    class ReporteRestController {
+        +descargarHistorial(id: Long, formato: String) : ResponseEntity~byte[]~
+        +descargarVentas(mes: Integer, anio: Integer, formato: String) : ResponseEntity~byte[]~
+        +descargarInventario(formato: String) : ResponseEntity~byte[]~
+    }
+
     Administrador "1" -- "0..*" Veterinario : gestiona
     Dueno "1" *-- "0..*" Mascota : posee
     Veterinario "1" -- "0..*" Tratamiento : realiza
@@ -125,3 +209,18 @@ direction TB
     Mascota "1" -- "0..*" Factura : genera
     Factura "1" -- "0..*" Tratamiento : factura
     ConfiguracionClinica "1" ..> Factura : "tarifa vigente al emitir"
+    ReporteTabular "1" *-- "0..*" SeccionReporte : contiene
+    ReporteTabular "1" *-- "0..*" Dato : resume
+    SeccionReporte "1" *-- "1..*" ColumnaReporte : describe
+    GeneradorReporte <|.. PdfGeneradorReporte
+    GeneradorReporte <|.. ExcelGeneradorReporte
+    GeneradorReporteFactory ..> GeneradorReporte : crea
+    ReporteRestController ..> ReporteService : invoca
+    ReporteService ..> GeneradorReporteFactory : usa
+    ReporteService ..> HistorialMascotaReporteBuilder : usa
+    ReporteService ..> VentasReporteBuilder : usa
+    ReporteService ..> InventarioReporteBuilder : usa
+    ReporteService ..> ArchivoGenerado : devuelve
+    VentasReporteBuilder ..> EstadisticasVentasService : comparte totales
+    HistorialMascotaReporteBuilder ..> Mascota : consulta
+    InventarioReporteBuilder ..> Droga : consulta

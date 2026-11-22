@@ -7,6 +7,7 @@ import { KpiGridComponent } from './components/kpi-grid/kpi-grid.component';
 import { TratamientosPorMedicamentoComponent } from './components/tratamientos-por-medicamento/tratamientos-por-medicamento.component';
 import { TopTratamientosComponent } from './components/top-tratamientos/top-tratamientos.component';
 import { AlertasInventarioComponent } from './components/alertas-inventario/alertas-inventario.component';
+import { PanelReportesComponent } from './components/panel-reportes/panel-reportes.component';
 
 @Component({
   selector: 'app-dashboard',
@@ -17,7 +18,8 @@ import { AlertasInventarioComponent } from './components/alertas-inventario/aler
     KpiGridComponent,
     TratamientosPorMedicamentoComponent,
     TopTratamientosComponent,
-    AlertasInventarioComponent
+    AlertasInventarioComponent,
+    PanelReportesComponent
   ],
   templateUrl: './dashboard.component.html'
 })
