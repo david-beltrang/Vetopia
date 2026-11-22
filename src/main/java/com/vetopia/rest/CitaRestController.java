@@ -23,6 +23,7 @@ import com.vetopia.entities.EstadoCita;
 import com.vetopia.service.cita.CitaService;
 
 import io.swagger.v3.oas.annotations.Operation;
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/cita")
@@ -58,7 +59,7 @@ public class CitaRestController {
 
     @Operation(summary = "Crea una cita y asigna un veterinario disponible")
     @PostMapping
-    public CitaDTO crear(@RequestBody CrearCitaDTO solicitud) {
+    public CitaDTO crear(@Valid @RequestBody CrearCitaDTO solicitud) {
         return citaService.crear(solicitud);
     }
 
