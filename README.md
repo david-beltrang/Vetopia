@@ -23,6 +23,48 @@ Si no hay clave configurada o el proveedor no responde, la interfaz solicita ele
 
 > El portal conserva la identificación actual mediante `duenoId`, `veterinarioId` y `adminId` en la navegación. Es coherente con el prototipo existente, pero no sustituye autenticación/autorización de servidor para producción.
 
+## Alertas de inventario y facturación
+
+### Alertas de inventario
+
+El dashboard del administrador muestra los medicamentos (`Droga`) cuyas unidades disponibles están **en o por debajo de su umbral mínimo**. Cada fila indica el consumo de los últimos 30 días y una cantidad sugerida a reabastecer: se toma `máximo(0, consumo - disponibles)` y, si ese valor es cero, se repone hasta el umbral. El umbral se puede editar desde la propia tabla y se valida que sea mayor o igual a cero.
+
+Endpoints:
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| `GET` | `/api/admin/inventario/alertas` | Lista de medicamentos bajo umbral |
+| `PUT` | `/api/admin/medicamentos/{id}/umbral` | Actualiza el umbral mínimo |
+
+### Facturación de hospitalizaciones
+
+La ficha clínica del veterinario muestra la **cuenta parcial** de la mascota (días de estadía, tarifa diaria, tratamientos sin facturar y total). El botón **"Dar de alta y facturar"** pide confirmación con el resumen, cierra la hospitalización y emite la factura de forma transaccional. El portal del cliente y la ficha del veterinario muestran el historial de facturas con descarga en PDF.
+
+Reglas de cálculo (todos los importes son `Long` en pesos colombianos enteros):
+
+- Días de estadía = `ChronoUnit.DAYS.between(fechaIngreso, fechaAlta)`, con mínimo de **1 día**.
+- `subtotalEstadia = días × tarifaDiaria`.
+- `subtotalTratamientos = suma del precioUnitario de los tratamientos aún no facturados`.
+- `total = subtotalEstadia + subtotalTratamientos`.
+
+La tarifa diaria se configura en **Admin → Configuración** (`http://localhost:4200/admin/configuracion`) o con `PUT /api/admin/configuracion/tarifa`, body `{ "tarifaDiaria": 80000 }`. El valor queda **copiado** en cada factura: cambiar la tarifa o el precio de un medicamento después del alta no modifica las facturas ya emitidas.
+
+Endpoints:
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| `GET` | `/api/mascotas/{id}/cuenta` | Cuenta parcial, sin persistir |
+| `POST` | `/api/mascotas/{id}/alta` | Alta y emisión de factura |
+| `GET` | `/api/mascotas/{id}/facturas` | Lista de facturas de la mascota |
+| `GET` | `/api/facturas/{id}` | Detalle de la factura |
+| `GET` | `/api/facturas/{id}/pdf` | Descarga del PDF (`application/pdf`) |
+| `GET` | `/api/admin/configuracion/tarifa` | Consulta de la tarifa vigente |
+| `PUT` | `/api/admin/configuracion/tarifa` | Actualización de la tarifa |
+
+> **Limitación conocida:** desactivar una mascota desde el botón genérico de estado de la ficha clínica (AC24) **no** genera factura. El cobro solo ocurre con el flujo "Dar de alta y facturar". Los tratamientos sin facturar de esa mascota se cobrarán en el siguiente alta.
+
+La generación del PDF usa OpenPDF con el logo institucional incluido en `src/main/resources/static/images/`. Las facturas publican el evento `MascotaDadaDeAltaEvent` para que una futura fase de notificaciones pueda enviar correos sin acoplarse a la facturación.
+
 ## Backend (Spring Boot)
 
 ### Descripción
@@ -93,12 +135,12 @@ Luego abre en el navegador:
 
 | Ruta | Descripción |
 |---|---|
-| `http://localhost:8080/` | Landing institucional |
-| `http://localhost:8080/login` | Inicio de sesión |
-| `http://localhost:8080/veterinario/mascotas` | Portal del veterinario: listado de mascotas a cargo |
-| `http://localhost:8080/veterinario/mascotas/ficha?id=1` | Ficha clínica de la mascota con id 1 |
-| `http://localhost:8080/cliente/mascotas` | Portal del cliente: listado de mascotas |
-| `http://localhost:8080/cliente/mascotas/detalle?id=1` | Detalle de la mascota con id 1 |
+| `http://localhost:8090/` | Landing institucional |
+| `http://localhost:8090/login` | Inicio de sesión |
+| `http://localhost:8090/veterinario/mascotas` | Portal del veterinario: listado de mascotas a cargo |
+| `http://localhost:8090/veterinario/mascotas/ficha?id=1` | Ficha clínica de la mascota con id 1 |
+| `http://localhost:8090/cliente/mascotas` | Portal del cliente: listado de mascotas |
+| `http://localhost:8090/cliente/mascotas/detalle?id=1` | Detalle de la mascota con id 1 |
 
 ### Funcionalidades
 

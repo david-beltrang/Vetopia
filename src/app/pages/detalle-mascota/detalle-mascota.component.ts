@@ -11,6 +11,7 @@ import { PanelFotoMascotaComponent } from './components/panel-foto-mascota/panel
 import { DatosMascotaClienteComponent } from './components/datos-mascota-cliente/datos-mascota-cliente.component';
 import { HistorialMascotaComponent } from './components/historial-mascota/historial-mascota.component';
 import { MascotaNoEncontradaComponent } from './components/mascota-no-encontrada/mascota-no-encontrada.component';
+import { FacturasMascotaComponent } from '../ficha-clinica/components/facturas-mascota/facturas-mascota.component';
 
 @Component({
   selector: 'app-detalle-mascota',
@@ -20,6 +21,7 @@ import { MascotaNoEncontradaComponent } from './components/mascota-no-encontrada
     PanelFotoMascotaComponent,
     DatosMascotaClienteComponent,
     HistorialMascotaComponent,
+    FacturasMascotaComponent,
     MascotaNoEncontradaComponent
   ],
   templateUrl: './detalle-mascota.component.html'

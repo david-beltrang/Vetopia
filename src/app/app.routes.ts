@@ -16,6 +16,7 @@ import { ListarMascotaComponent } from './pages/listar-mascota/listar-mascota.co
 import { ErrorPageComponent } from './pages/error/error-page.component';
 import { TratamientosComponent } from './pages/tratamientos/tratamientos.component';
 import { DashboardComponent } from './pages/dashboard/dashboard.component';
+import { ConfiguracionComponent } from './pages/configuracion/configuracion.component';
 import { DetallesVeterinarioComponent } from './pages/detalles-veterinario/detalles-veterinario.component';
 import { ListarVeterinariosComponent } from './pages/listar-veterinarios/listar-veterinarios.component';
 import { RegistrarVeterinarioComponent } from './pages/registrar-veterinario/registrar-veterinario.component';
@@ -101,6 +102,12 @@ export const routes: Routes = [
   {
     path: 'admin/dashboard',
     component: DashboardComponent,
+    pathMatch: 'full',
+    canActivate: [authGuard, rolGuard(['ADMINISTRADOR'])]
+  },
+  {
+    path: 'admin/configuracion',
+    component: ConfiguracionComponent,
     pathMatch: 'full',
     canActivate: [authGuard, rolGuard(['ADMINISTRADOR'])]
   },

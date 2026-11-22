@@ -2,7 +2,7 @@ import { Component, input, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../service/auth.service';
 
-export type SeccionAdmin = 'dashboard' | 'veterinarios' | 'citas';
+export type SeccionAdmin = 'dashboard' | 'veterinarios' | 'citas' | 'configuracion';
 
 @Component({
   selector: 'app-header-admin',
@@ -31,6 +31,10 @@ export class HeaderAdminComponent {
 
   navigateToCitas(): void {
     this.router.navigate(['/admin/citas'], { queryParams: { adminId: this.adminId() } });
+  }
+
+  navigateToConfiguracion(): void {
+    this.router.navigate(['/admin/configuracion'], { queryParams: { adminId: this.adminId() } });
   }
 
   navigateToLogin(): void {

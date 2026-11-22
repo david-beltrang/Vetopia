@@ -7,6 +7,8 @@ erDiagram
     MASCOTA ||--o{ TRATAMIENTO : recibe
     VETERINARIO ||--o{ TRATAMIENTO : realiza
     DROGA ||--o{ TRATAMIENTO : "se aplica en"
+    MASCOTA ||--o{ FACTURA : genera
+    FACTURA ||--o{ TRATAMIENTO : factura
     CITA ||--|{ CITA_MASCOTA : incluye
     MASCOTA ||--o{ CITA_MASCOTA : "se agenda en"
 
@@ -54,6 +56,7 @@ erDiagram
         Long precioVenta "pesos colombianos enteros"
         Integer unidadesDisponibles
         Integer unidadesVendidas
+        Integer umbralMinimo "alerta cuando disponibles <= umbral"
     }
     TRATAMIENTO {
         Long id PK
@@ -65,6 +68,21 @@ erDiagram
         Long mascota_id FK
         Long veterinario_id FK "nullable"
         Long droga_id FK
+        Long factura_id FK "nullable; null = no facturado"
+    }
+    FACTURA {
+        Long id PK
+        Long mascota_id FK
+        LocalDate fechaEmision
+        Integer diasEstadia "mínimo 1"
+        Long tarifaDiaria "copia al emitir, COP"
+        Long subtotalEstadia "COP"
+        Long subtotalTratamientos "COP"
+        Long total "COP"
+    }
+    CONFIGURACION_CLINICA {
+        Long id PK "fila única, id = 1"
+        Long tarifaDiaria "COP, mayor o igual a 0"
     }
     CITA {
         Long id PK

@@ -32,6 +32,9 @@
 
                 <!-- Historial de tratamientos -->
                 <app-historial-mascota class="pt-10 lg:col-span-12" [historial]="historial"></app-historial-mascota>
+
+                <!-- Facturas de la mascota (solo las del cliente autenticado) -->
+                <app-facturas-mascota class="pt-10 lg:col-span-12" [mascotaId]="mascota.id ?? 0"></app-facturas-mascota>
             </div>
         } @else {
             <!-- Panel de mascota no encontrada -->

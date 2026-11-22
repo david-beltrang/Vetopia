@@ -1,0 +1,120 @@
+<!-- Cuenta de hospitalización y alta facturada. -->
+<section class="bg-surface-container-lowest rounded-xl border border-surface-container-highest shadow-sm p-stack-lg">
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-stack-md">
+    <div>
+      <h2 class="font-headline-lg text-headline-lg text-on-surface">Cuenta de hospitalización</h2>
+      <p class="font-body-md text-body-md text-on-surface-variant">Estadía y tratamientos pendientes de facturar.</p>
+    </div>
+    @if (mascotaActiva && !factura) {
+      <button
+        type="button"
+        class="rounded-full bg-primary px-6 py-3 font-button text-button uppercase text-on-primary disabled:opacity-50"
+        [disabled]="cargando || error"
+        (click)="solicitarAlta()">
+        Dar de alta y facturar
+      </button>
+    }
+  </div>
+
+  @if (mensajeError) {
+    <p class="mb-4 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-700">{{ mensajeError }}</p>
+  }
+
+  @if (factura) {
+    <div class="rounded-xl bg-[#e8faf2] border border-[#b7e8d7] p-5">
+      <p class="font-headline-sm text-headline-sm text-[#006c52]">Factura Nro. {{ factura.id }} emitida</p>
+      <p class="font-body-md text-body-md text-on-surface-variant mt-1">
+        Fecha {{ factura.fechaEmision | date: 'dd/MM/yyyy' }} · {{ factura.diasEstadia }} días de estadía
+      </p>
+      <p class="font-headline-md text-headline-md text-on-surface mt-2">
+        Total: {{ factura.total | currency: 'COP' : 'symbol' : '0' }}
+      </p>
+      <button
+        type="button"
+        class="mt-4 inline-flex items-center gap-2 rounded-full border border-[#006c52] px-5 py-2 font-button text-button uppercase text-[#006c52] hover:bg-[#d4f3e6]"
+        (click)="descargarPdf(factura.id)">
+        <span class="material-symbols-outlined text-base">download</span>
+        Descargar PDF
+      </button>
+    </div>
+  } @else if (cargando) {
+    <p class="py-8 text-center font-body-md text-on-surface-variant">Calculando la cuenta...</p>
+  } @else if (error) {
+    <p class="py-8 text-center font-body-md text-red-600">No se pudo calcular la cuenta de la mascota.</p>
+  } @else if (cuenta) {
+    <div class="overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead>
+          <tr class="text-xs uppercase tracking-wider text-on-surface-variant border-b border-outline-variant">
+            <th class="py-3 pr-4">Fecha</th>
+            <th class="py-3 pr-4">Medicamento</th>
+            <th class="py-3 pr-4">Veterinario</th>
+            <th class="py-3 text-right">Precio</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (tratamiento of cuenta.tratamientos; track $index) {
+            <tr class="border-b border-surface-container-highest last:border-0">
+              <td class="py-3 pr-4">{{ tratamiento.fecha | date: 'dd/MM/yyyy' }}</td>
+              <td class="py-3 pr-4">{{ tratamiento.medicamento || '-' }}</td>
+              <td class="py-3 pr-4">{{ tratamiento.veterinario || '-' }}</td>
+              <td class="py-3 text-right">{{ tratamiento.precioUnitario | currency: 'COP' : 'symbol' : '0' }}</td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="4" class="py-4 text-center text-on-surface-variant">Sin tratamientos pendientes.</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <div class="mt-5 border-t border-outline-variant pt-4 max-w-md ml-auto space-y-2">
+      <p class="flex justify-between font-body-md">
+        <span>Estadía ({{ cuenta.diasEstadia }} días × {{ cuenta.tarifaDiaria | currency: 'COP' : 'symbol' : '0' }})</span>
+        <span>{{ cuenta.subtotalEstadia | currency: 'COP' : 'symbol' : '0' }}</span>
+      </p>
+      <p class="flex justify-between font-body-md">
+        <span>Tratamientos</span>
+        <span>{{ cuenta.subtotalTratamientos | currency: 'COP' : 'symbol' : '0' }}</span>
+      </p>
+      <p class="flex justify-between font-headline-sm text-headline-sm text-on-surface border-t border-outline-variant pt-2">
+        <span>Total</span>
+        <span>{{ cuenta.total | currency: 'COP' : 'symbol' : '0' }}</span>
+      </p>
+    </div>
+  }
+
+  <!-- Confirmación con el resumen antes de emitir la factura. -->
+  @if (confirmando && cuenta) {
+    <div class="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
+      <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+        <h3 class="font-headline-sm text-headline-sm text-on-surface">Confirmar alta y facturación</h3>
+        <p class="mt-2 font-body-md text-body-md text-on-surface-variant">
+          Se cerrará la hospitalización y se emitirá la factura con el siguiente resumen:
+        </p>
+        <ul class="mt-4 space-y-2 rounded-lg bg-surface-container-low p-4 font-body-md">
+          <li class="flex justify-between"><span>Días de estadía</span><strong>{{ cuenta.diasEstadia }}</strong></li>
+          <li class="flex justify-between"><span>Estadía</span><strong>{{ cuenta.subtotalEstadia | currency: 'COP' : 'symbol' : '0' }}</strong></li>
+          <li class="flex justify-between"><span>Tratamientos</span><strong>{{ cuenta.subtotalTratamientos | currency: 'COP' : 'symbol' : '0' }}</strong></li>
+          <li class="flex justify-between border-t border-outline-variant pt-2"><span>Total a facturar</span><strong>{{ cuenta.total | currency: 'COP' : 'symbol' : '0' }}</strong></li>
+        </ul>
+        <div class="mt-6 flex justify-end gap-3">
+          <button
+            type="button"
+            class="rounded-full border border-outline-variant px-5 py-2 font-button text-button uppercase"
+            [disabled]="procesando"
+            (click)="cancelarAlta()">
+            Cancelar
+          </button>
+          <button
+            type="button"
+            class="rounded-full bg-primary px-5 py-2 font-button text-button uppercase text-on-primary disabled:opacity-50"
+            [disabled]="procesando"
+            (click)="confirmarAlta()">
+            {{ procesando ? 'Procesando...' : 'Confirmar' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</section>

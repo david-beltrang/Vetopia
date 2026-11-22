@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.vetopia.entities.Administrador;
 import com.vetopia.entities.Cita;
 import com.vetopia.entities.CitaMascota;
+import com.vetopia.entities.ConfiguracionClinica;
 import com.vetopia.entities.Droga;
 import com.vetopia.entities.Dueno;
 import com.vetopia.entities.EstadoCita;
@@ -34,6 +35,7 @@ import com.vetopia.exception.RecursoNoEncontradoException;
 import com.vetopia.repository.AdministradorRepository;
 import com.vetopia.repository.CitaMascotaRepository;
 import com.vetopia.repository.CitaRepository;
+import com.vetopia.repository.ConfiguracionClinicaRepository;
 import com.vetopia.repository.DrogaRepository;
 import com.vetopia.repository.DuenoRepository;
 import com.vetopia.repository.MascotaRepository;
@@ -64,6 +66,9 @@ public class DataLoaderTest implements CommandLineRunner {
 
     @Autowired
     private CitaMascotaRepository citaMascotaRepository;
+
+    @Autowired
+    private ConfiguracionClinicaRepository configuracionClinicaRepository;
 
     @Autowired
     private VeterinarioRepository veterinarioRepository;
@@ -108,6 +113,7 @@ public class DataLoaderTest implements CommandLineRunner {
         roleRepository.save(new Role("DUENO"));
         roleRepository.save(new Role("VETERINARIO"));
 
+        poblarConfiguracion();
         poblarDuenos();
         poblarVeterinarios();
         poblarAdministradores();
@@ -115,6 +121,14 @@ public class DataLoaderTest implements CommandLineRunner {
         poblarMascotas();
         poblarTratamientos();
         poblarCitas();
+    }
+
+    // Crea la fila única de configuración con la tarifa diaria inicial.
+    private void poblarConfiguracion() {
+        configuracionClinicaRepository.save(ConfiguracionClinica.builder()
+                .id(1L)
+                .tarifaDiaria(80000L)
+                .build());
     }
 
     // Crea los clientes (dueños) de prueba. Lleva registro de las cédulas y

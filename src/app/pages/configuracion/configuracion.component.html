@@ -1,0 +1,46 @@
+<!-- Configuración global de la clínica. -->
+<app-header-admin [adminId]="adminId" seccionActiva="configuracion"></app-header-admin>
+
+<main class="flex-grow max-w-3xl w-full mx-auto px-4 sm:px-6 md:px-8 py-10">
+  <h1 class="font-headline-xl text-headline-xl text-on-surface mb-2">Configuración</h1>
+  <p class="font-body-lg text-body-lg text-on-surface-variant mb-8">
+    Tarifa diaria aplicada a la estadía de las hospitalizaciones nuevas.
+  </p>
+
+  <form [formGroup]="formulario" (ngSubmit)="guardar()"
+    class="bg-surface-container-lowest rounded-xl border border-surface-container-highest shadow-sm p-stack-lg">
+    @if (mensaje) {
+      <p [class]="esError
+        ? 'mb-5 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-700'
+        : 'mb-5 rounded-lg bg-[#e8faf2] px-4 py-2 text-sm text-[#006c52]'">
+        {{ mensaje }}
+      </p>
+    }
+
+    <label for="tarifaDiaria" class="block font-body-md text-body-md text-on-surface mb-2">
+      Tarifa diaria (COP)
+    </label>
+    <input
+      id="tarifaDiaria"
+      type="number"
+      min="0"
+      step="1"
+      formControlName="tarifaDiaria"
+      class="w-full max-w-xs rounded-lg border border-outline-variant px-4 py-3 focus:outline-none focus:ring-2 focus:ring-primary" />
+
+    @if (formulario.controls.tarifaDiaria.invalid && formulario.controls.tarifaDiaria.touched) {
+      <p class="mt-2 text-sm text-red-600">Ingrese un valor mayor o igual a 0.</p>
+    }
+
+    <div class="mt-6">
+      <button
+        type="submit"
+        class="rounded-full bg-primary px-6 py-3 font-button text-button uppercase text-on-primary disabled:opacity-50"
+        [disabled]="cargando || guardando || formulario.invalid">
+        {{ guardando ? 'Guardando...' : 'Guardar tarifa' }}
+      </button>
+    </div>
+  </form>
+</main>
+
+<app-footer-portal></app-footer-portal>

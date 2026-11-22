@@ -19,6 +19,18 @@ public interface TratamientoRepository extends JpaRepository<Tratamiento, Long> 
     // Devuelve los tratamientos asociados a un veterinario
     List<Tratamiento> findByVeterinarioId(Long veterinarioId);
 
+    // Tratamientos sin facturar de una mascota. JOIN FETCH evita N+1 al armar
+    // la cuenta y el PDF, que necesitan el medicamento y el veterinario.
+    @Query("SELECT t FROM Tratamiento t "
+            + "LEFT JOIN FETCH t.droga "
+            + "LEFT JOIN FETCH t.veterinario "
+            + "WHERE t.mascota.id = :mascotaId AND t.factura IS NULL "
+            + "ORDER BY t.fecha ASC, t.id ASC")
+    List<Tratamiento> findNoFacturadosPorMascota(@Param("mascotaId") Long mascotaId);
+
+    /** Devuelve los tratamientos ya asociados a una factura. */
+    List<Tratamiento> findByFacturaIdOrderByFechaAsc(Long facturaId);
+
     long countByVeterinarioId(Long veterinarioId);
 
     

@@ -58,8 +58,10 @@ direction TB
 	    -descripcion: String
 	    -completado: boolean
 	    -precioUnitario: Long
+	    -factura: Factura
 	    +crear()
 	    +consultarDetalle()
+	    +estaFacturado() : boolean
     }
 
     class Droga {
@@ -69,6 +71,7 @@ direction TB
 	    -precioVenta: Long
 	    -unidadesDisponibles: int
 	    -unidadesVendidas: int
+	    -umbralMinimo: int
 	    +actualizarInventario(unidades: int)
 	    +venderUnidad()
 	    +hayDisponibilidad() : boolean
@@ -94,8 +97,31 @@ direction TB
 	    +obtenerEdadDescripcion() : String
     }
 
+    class Factura {
+	    -id: Long
+	    -mascota: Mascota
+	    -fechaEmision: LocalDate
+	    -diasEstadia: int
+	    -tarifaDiaria: Long
+	    -subtotalEstadia: Long
+	    -subtotalTratamientos: Long
+	    -total: Long
+	    -tratamientos: List~Tratamiento~
+	    +calcularTotal() : Long
+    }
+
+    class ConfiguracionClinica {
+	    -id: Long
+	    -tarifaDiaria: Long
+	    +obtenerTarifaDiaria() : Long
+	    +actualizarTarifaDiaria(tarifa: Long)
+    }
+
     Administrador "1" -- "0..*" Veterinario : gestiona
     Dueno "1" *-- "0..*" Mascota : posee
     Veterinario "1" -- "0..*" Tratamiento : realiza
     Mascota "1" -- "0..*" Tratamiento : recibe
     Tratamiento "0..*" -- "1" Droga : utiliza
+    Mascota "1" -- "0..*" Factura : genera
+    Factura "1" -- "0..*" Tratamiento : factura
+    ConfiguracionClinica "1" ..> Factura : "tarifa vigente al emitir"

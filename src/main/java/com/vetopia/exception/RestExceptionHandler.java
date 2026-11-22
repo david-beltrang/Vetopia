@@ -86,6 +86,14 @@ public class RestExceptionHandler {
         return construir(HttpStatus.CONFLICT, ex.getMessage(), request);
     }
 
+    // 403 Forbidden: el usuario está autenticado, pero no tiene permiso sobre
+    // el recurso (por ejemplo, un cliente consultando la factura de otro dueño).
+    @ExceptionHandler(AccesoDenegadoException.class)
+    public ResponseEntity<ErrorResponse> manejarAccesoDenegado(AccesoDenegadoException ex,
+            HttpServletRequest request) {
+        return construir(HttpStatus.FORBIDDEN, ex.getMessage(), request);
+    }
+
     // 401 Unauthorized: el login no coincide con ningún usuario.
     @ExceptionHandler(CredencialesInvalidasException.class)
     public ResponseEntity<ErrorResponse> manejarCredencialesInvalidas(CredencialesInvalidasException ex,

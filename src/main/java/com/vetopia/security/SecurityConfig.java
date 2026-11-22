@@ -48,6 +48,13 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/veterinario").access(conTokenYRol("ADMIN"))
                 // Los endpoints nuevos de administración exigen JWT y autoridad ADMIN.
                 .requestMatchers("/api/admin/**").access(conTokenYRol("ADMIN"))
+                // La cuenta y el alta son operaciones del personal veterinario.
+                .requestMatchers(HttpMethod.GET, "/api/mascotas/*/cuenta").access(conTokenYRol("VETERINARIO"))
+                .requestMatchers(HttpMethod.POST, "/api/mascotas/*/alta").access(conTokenYRol("VETERINARIO"))
+                // Las facturas requieren sesión; el servicio verifica que un cliente
+                // solo consulte las facturas de sus propias mascotas.
+                .requestMatchers("/api/mascotas/*/facturas").authenticated()
+                .requestMatchers("/api/facturas/**").authenticated()
                 .requestMatchers("/mascota/**").authenticated()
                 .anyRequest().permitAll()
             )

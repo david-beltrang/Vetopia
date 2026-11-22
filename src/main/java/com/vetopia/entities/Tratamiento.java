@@ -5,6 +5,8 @@ import java.time.LocalDate;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -77,6 +79,13 @@ public class Tratamiento {
     @Builder.Default
     @Column(nullable = false)
     private Long precioUnitario = 0L;
+
+    /** Factura que cobró este tratamiento; null mientras no se haya facturado. */
+    @JsonIgnore
+    @ToString.Exclude
+    @ManyToOne(optional = true)
+    @JoinColumn(name = "factura_id", nullable = true)
+    private Factura factura;
 
     /**
      * Constructor de conveniencia usado por las pruebas de repositorio.

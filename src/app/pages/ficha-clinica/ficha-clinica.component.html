@@ -43,6 +43,20 @@
 
         <!-- Historial médico cronológico -->
         <app-historial-medico [historial]="historialSeleccionado"></app-historial-medico>
+
+        <!-- Cuenta de hospitalización y alta facturada -->
+        <app-cuenta-mascota
+            class="block mt-stack-lg"
+            [mascotaId]="mascotaSeleccionada.id ?? 0"
+            [mascotaActiva]="mascotaSeleccionada.estado === 'Activo'"
+            (altaEmitida)="onAltaEmitida($event)">
+        </app-cuenta-mascota>
+
+        <!-- Facturas emitidas anteriormente -->
+        <app-facturas-mascota
+            class="block mt-stack-lg"
+            [mascotaId]="mascotaSeleccionada.id ?? 0">
+        </app-facturas-mascota>
     </section>
 
     } @else {

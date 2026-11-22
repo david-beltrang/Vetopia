@@ -10,7 +10,7 @@ import { ActualizarUmbral, AlertaInventario } from '../models/alerta-inventario.
 })
 export class InventarioService {
   private http = inject(HttpClient);
-  private readonly url = `${API_URL}/admin/inventario`;
+  private readonly url = `${API_URL}/api/admin`;
 
   /** Obtiene los medicamentos que están por debajo de su umbral mínimo. */
   obtenerAlertas(): Observable<AlertaInventario[]> {
@@ -21,7 +21,7 @@ export class InventarioService {
   actualizarUmbral(medicamentoId: number, umbralMinimo: number): Observable<void> {
     const cuerpo: ActualizarUmbral = { umbralMinimo };
     return this.http.put<void>(
-      `${API_URL}/admin/medicamentos/${medicamentoId}/umbral`,
+      `${this.url}/medicamentos/${medicamentoId}/umbral`,
       cuerpo
     );
   }

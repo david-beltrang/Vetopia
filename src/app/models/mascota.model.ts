@@ -14,6 +14,8 @@ export interface Mascota {
   pesoKg: number;
   color: string;
   fechaIngreso: string;
+  /** Fecha de alta de la última hospitalización; ausente mientras está activa. */
+  fechaAlta?: string;
   duenoId?: number;
   estado: Estado;
   tratamientos?: Tratamiento[];
