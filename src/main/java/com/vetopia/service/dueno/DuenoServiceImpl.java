@@ -7,9 +7,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.vetopia.entities.Dueno;
+import com.vetopia.entities.mascota.Mascota;
 import com.vetopia.exception.ParametroInvalidoException;
 import com.vetopia.exception.RecursoNoEncontradoException;
 import com.vetopia.repository.DuenoRepository;
+import com.vetopia.repository.FacturaRepository;
+import com.vetopia.repository.MascotaRepository;
 
 // Esta clase implementa la interfaz DuenoService y define la lógica de negocio relacionada con dueños. Es el único punto al que los controladores acceden para obtener datos; a su vez, delega el acceso a datos en la capa repository.
 @Service
@@ -18,6 +21,12 @@ public class DuenoServiceImpl implements DuenoService {
     //Inyección de dependencias
     @Autowired
     private DuenoRepository duenoRepository;
+
+    @Autowired
+    private MascotaRepository mascotaRepository;
+
+    @Autowired
+    private FacturaRepository facturaRepository;
 
     // Devuelve todos los dueños registrados
     @Override
@@ -66,12 +75,15 @@ public class DuenoServiceImpl implements DuenoService {
         return dueno;
     }
 
-    // Elimina un dueño y, en cascada por sus
-    // mascotas y los tratamientos de estas.
+    // Elimina un dueño y, en cascada, sus mascotas y tratamientos. Las facturas
+    // se borran primero porque su FK a mascota no forma parte de esa cascada (AC19).
     @Override
     @Transactional
     public void eliminarCliente(Long id) {
-        obtenerDuenoPorId(id);
+        Dueno dueno = obtenerDuenoPorId(id);
+        for (Mascota mascota : mascotaRepository.findByDueno_Id(dueno.getId())) {
+            facturaRepository.deleteByMascotaId(mascota.getId());
+        }
         duenoRepository.deleteById(id);
     }
 

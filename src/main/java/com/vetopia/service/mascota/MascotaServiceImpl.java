@@ -17,6 +17,7 @@ import com.vetopia.entities.mascota.Mascota;
 import com.vetopia.entities.mascota.dominio_attr.DominioEstado;
 import com.vetopia.exception.ParametroInvalidoException;
 import com.vetopia.exception.RecursoNoEncontradoException;
+import com.vetopia.repository.FacturaRepository;
 import com.vetopia.repository.MascotaRepository;
 import com.vetopia.service.ImagenService;
 import com.vetopia.service.dueno.DuenoService;
@@ -27,6 +28,9 @@ public class MascotaServiceImpl implements MascotaService {
 
     @Autowired
     private MascotaRepository mascotaRepository;
+
+    @Autowired
+    private FacturaRepository facturaRepository;
 
     @Autowired
     private TratamientoService tratamientoService;
@@ -214,6 +218,8 @@ public class MascotaServiceImpl implements MascotaService {
     @Transactional
     public void eliminarMascota(Long id) {
         obtenerMascotaPorId(id);
+        // Las facturas se eliminan antes para no violar su FK a mascota (AC19).
+        facturaRepository.deleteByMascotaId(id);
         mascotaRepository.deleteById(id);
     }
 }

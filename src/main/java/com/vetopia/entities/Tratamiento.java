@@ -84,6 +84,7 @@ public class Tratamiento {
     @JsonIgnore
     @ToString.Exclude
     @ManyToOne(optional = true)
+    @OnDelete(action = OnDeleteAction.CASCADE)
     @JoinColumn(name = "factura_id", nullable = true)
     private Factura factura;
 
