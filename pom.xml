@@ -41,6 +41,25 @@
             <artifactId>spring-boot-starter-thymeleaf</artifactId>
         </dependency>
 
+        <!-- Validación de entradas con Bean Validation en DTOs y entidades -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+
+        <!-- Generación del PDF de facturas (fase 2) -->
+        <dependency>
+            <groupId>com.github.librepdf</groupId>
+            <artifactId>openpdf</artifactId>
+            <version>2.0.4</version>
+        </dependency>
+
+        <!-- Envío de correos de la fase 3 (dependencia preparada en la fase 0) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+
         <!-- Reduce el boilerplate de las entidades (@Data, @NoArgsConstructor, @AllArgsConstructor) -->
         <dependency>
             <groupId>org.projectlombok</groupId>
