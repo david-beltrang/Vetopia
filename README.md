@@ -111,6 +111,26 @@ La interfaz reutiliza `descargarArchivo` y agrega el componente `app-boton-expor
 7. Intentar abrir la cuenta de otro dueño: el backend debe bloquearlo.
 8. Admin → Reportes → **Cobros** con los filtros Mes/Año.
 
+
+## Notificaciones por correo (Fase 3)
+
+El negocio publica eventos `AFTER_COMMIT` (`MascotaRegistradaEvent`, `TratamientoAplicadoEvent`, `MascotaDadaDeAltaEvent`). El envío real ocurre en el ejecutor asíncrono `emailExecutor` y nunca dentro de la transacción que crea la mascota, aplica el tratamiento o emite la factura. Si SMTP falla, la operación de negocio se confirma y el incidente queda en la bitácora.
+
+| Evento | Momento | Correo |
+|---|---|---|
+| `MascotaRegistradaEvent` | Alta de una mascota | Confirmación de ingreso con datos clínicos |
+| `TratamientoAplicadoEvent` | Tratamiento aplicado | Resumen de los tratamientos del día |
+| `MascotaDadaDeAltaEvent` | Alta y facturación | Aviso de recogida con días y total |
+
+**Límite diario:** como máximo un correo de tratamiento por mascota y día (`America/Bogota`). **Reintentos:** un `FALLIDO` se reintenta cada `app.mail.reintento-cada-ms` hasta `app.mail.max-intentos`; el admin también puede reintentar manualmente desde **Admin → Notificaciones**. **Sin correo válido:** se registra `OMITIDO` sin lanzar excepción. La bitácora guarda `mascotaId`/`mascotaNombre` como referencia lógica sin FK para sobrevivir borrados en cascada.
+
+Endpoints de administración:
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| `GET` | `/api/admin/notificaciones?page=0&size=20&estado=&tipo=` | Bitácora paginada, más reciente primero (`size` ≤ 100) |
+| `POST` | `/api/admin/notificaciones/{id}/reintentar` | Reintento manual (`202` con el DTO actualizado) |
+
 Fuentes de los diagramas: `docs/diagrams/script-class-diagram.txt`, `docs/diagrams/script-entidad-relacion.mmd` y `docs/diagrams/flujo-reportes.mmd`. Mapa de navegación y mockups: `docs/mapa-navegacion.md`.
 
 ## Backend (Spring Boot)

@@ -108,6 +108,10 @@ Este documento describe los puntos de entrada de la interfaz Angular y dónde se
 +--------------------------------------------------------------+
 ```
 
+## Fase 3 — Notificaciones
+
+Ruta nueva `/admin/notificaciones`, accesible desde **Admin → Notificaciones** en la barra superior. Muestra la bitácora de correos filtrable por estado/tipo, paginada, con reintento manual en filas `FALLIDO`. Los envíos son asíncronos: un fallo SMTP no revierte la operación de negocio y queda registrado en la bitácora.
+
 ## Notas de integración posterior
 
 - El correo de cuenta de cobro ya está integrado en esta rama mediante `CuentaCobroMailListener`; usa `app.frontend.url` y no depende de `feature/notificaciones-email`.

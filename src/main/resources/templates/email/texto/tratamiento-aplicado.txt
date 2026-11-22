@@ -1,0 +1,15 @@
+Hola [[${nombreDueno}]]:
+
+Hoy aplicamos estos tratamientos a [[${nombreMascota}]]:
+
+[# th:each="tratamiento : ${tratamientos}"]
+- [[${tratamiento.medicamento}]] | [[${tratamiento.hora == null ? 'Sin hora registrada' : tratamiento.hora}]] | [[${tratamiento.veterinario}]]
+[/]
+
+Puedes consultar su estado aquí:
+[[${urlPortal}]]
+
+[[${direccionClinica}]]
+[[${telefonoClinica}]]
+
+Este es un mensaje automático, no respondas a este correo.

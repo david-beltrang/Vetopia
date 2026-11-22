@@ -26,6 +26,7 @@ import { DetalleCuentaClienteComponent } from './pages/cliente/cuentas/detalle-c
 import { PagoSimuladoComponent } from './pages/cliente/pagos/pago-simulado.component';
 import { CitasVeterinarioComponent } from './pages/citas-veterinario/citas-veterinario.component';
 import { CitasAdminComponent } from './pages/citas-admin/citas-admin.component';
+import { NotificacionesAdminComponent } from './pages/notificaciones-admin/notificaciones-admin.component';
 import { authGuard } from './guards/auth.guard';
 import { rolGuard } from './guards/rol.guard';
 
@@ -117,6 +118,12 @@ export const routes: Routes = [
   {
     path: 'admin/citas',
     component: CitasAdminComponent,
+    pathMatch: 'full',
+    canActivate: [authGuard, rolGuard(['ADMINISTRADOR'])]
+  },
+  {
+    path: 'admin/notificaciones',
+    component: NotificacionesAdminComponent,
     pathMatch: 'full',
     canActivate: [authGuard, rolGuard(['ADMINISTRADOR'])]
   },

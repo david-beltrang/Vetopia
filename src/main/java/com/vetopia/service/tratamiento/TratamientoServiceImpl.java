@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,6 +17,7 @@ import com.vetopia.entities.mascota.Mascota;
 import com.vetopia.entities.mascota.dominio_attr.DominioEstado;
 import com.vetopia.exception.ParametroInvalidoException;
 import com.vetopia.exception.RecursoNoEncontradoException;
+import com.vetopia.notificaciones.evento.TratamientoAplicadoEvent;
 import com.vetopia.repository.MascotaRepository;
 import com.vetopia.repository.TratamientoRepository;
 import com.vetopia.service.droga.DrogaService;
@@ -35,6 +37,9 @@ public class TratamientoServiceImpl implements TratamientoService {
 
     @Autowired
     private MascotaRepository mascotaRepository;
+
+    @Autowired
+    private ApplicationEventPublisher eventPublisher;
 
     // Lista todos los tratamientos registrados en la base de datos
     @Override
@@ -172,6 +177,9 @@ public class TratamientoServiceImpl implements TratamientoService {
 
         guardar(tratamiento);
         drogaService.descontarUnidades(tratamiento.getDroga().getId(), 1);
+        // El correo se dispara después del commit; el listener solo recibe ids.
+        eventPublisher.publishEvent(
+                new TratamientoAplicadoEvent(tratamiento.getId(), mascota.getId()));
 
         return new ResultadoTratamientoDTO(tratamiento, mascota, droga, 1);
     }

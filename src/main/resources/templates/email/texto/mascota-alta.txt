@@ -1,0 +1,16 @@
+Hola [[${nombreDueno}]]:
+
+[[${nombreMascota}]] está lista para ser recogida.
+
+Días de estadía: [[${diasEstadia}]]
+Total facturado: [[${total}]]
+
+La factura correspondiente va adjunta en PDF.
+
+Puedes consultar su estado aquí:
+[[${urlPortal}]]
+
+[[${direccionClinica}]]
+[[${telefonoClinica}]]
+
+Este es un mensaje automático, no respondas a este correo.

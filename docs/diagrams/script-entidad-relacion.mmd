@@ -11,6 +11,7 @@ erDiagram
     DROGA ||--o{ TRATAMIENTO : "se aplica en"
     MASCOTA ||--o{ FACTURA : genera
     FACTURA ||--o{ TRATAMIENTO : factura
+    MASCOTA ..o{ NOTIFICACION_EMAIL : "referencia lógica sin FK"
     CITA ||--|{ CITA_MASCOTA : incluye
     MASCOTA ||--o{ CITA_MASCOTA : "se agenda en"
 
@@ -85,6 +86,20 @@ erDiagram
     CONFIGURACION_CLINICA {
         Long id PK "fila única, id = 1"
         Long tarifaDiaria "COP, mayor o igual a 0"
+    }
+    NOTIFICACION_EMAIL {
+        Long id PK
+        TipoNotificacion tipo "MASCOTA_REGISTRADA|TRATAMIENTO_APLICADO|MASCOTA_ALTA"
+        EstadoNotificacion estado "PENDIENTE|ENVIADO|FALLIDO|OMITIDO"
+        String destinatario "nullable"
+        String asunto
+        Long mascota_id "referencia lógica sin FK; sobrevive al borrado"
+        String mascota_nombre
+        Long referencia_id FK "nullable; tratamiento o factura"
+        LocalDateTime fecha_creacion
+        LocalDateTime fecha_envio "nullable"
+        Integer intentos "por defecto 0, máximo 3"
+        String mensaje_error "nullable, máx. 500"
     }
     CITA {
         Long id PK

@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -17,6 +18,7 @@ import com.vetopia.entities.mascota.Mascota;
 import com.vetopia.entities.mascota.dominio_attr.DominioEstado;
 import com.vetopia.exception.ParametroInvalidoException;
 import com.vetopia.exception.RecursoNoEncontradoException;
+import com.vetopia.notificaciones.evento.MascotaRegistradaEvent;
 import com.vetopia.repository.FacturaRepository;
 import com.vetopia.repository.MascotaRepository;
 import com.vetopia.service.ImagenService;
@@ -40,6 +42,9 @@ public class MascotaServiceImpl implements MascotaService {
 
     @Autowired
     private ImagenService imagenService;
+
+    @Autowired
+    private ApplicationEventPublisher eventPublisher;
 
     @Override
     public List<Mascota> listarMascotas() {
@@ -96,6 +101,9 @@ public class MascotaServiceImpl implements MascotaService {
             mascota.setImagen(imagen);
         }
         mascotaRepository.save(mascota);
+        // Publicado al final, dentro de la transacción: el correo solo se envía
+        // después de que el registro se confirme (patrón Observer).
+        eventPublisher.publishEvent(new MascotaRegistradaEvent(mascota.getId()));
         return mascota;
     }
 

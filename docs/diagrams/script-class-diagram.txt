@@ -117,6 +117,53 @@ direction TB
 	    +actualizarTarifaDiaria(tarifa: Long)
     }
 
+
+    class NotificacionEmail {
+        -id: Long
+        -tipo: TipoNotificacion
+        -estado: EstadoNotificacion
+        -destinatario: String "nullable"
+        -asunto: String
+        -mascotaId: Long "referencia lógica, sin FK"
+        -mascotaNombre: String
+        -referenciaId: Long "tratamiento o factura"
+        -fechaCreacion: LocalDateTime
+        -fechaEnvio: LocalDateTime "nullable"
+        -intentos: int
+        -mensajeError: String "nullable, máx. 500"
+    }
+
+    class TipoNotificacion {
+        MASCOTA_REGISTRADA
+        TRATAMIENTO_APLICADO
+        MASCOTA_ALTA
+    }
+
+    class EstadoNotificacion {
+        PENDIENTE
+        ENVIADO
+        FALLIDO
+        OMITIDO
+    }
+
+    class NotificacionService {
+        +notificarMascotaRegistrada(mascotaId: Long)
+        +notificarTratamiento(tratamientoId: Long, mascotaId: Long)
+        +notificarAlta(mascotaId: Long, facturaId: Long)
+        +reintentar(id: Long) : NotificacionDTO
+        +listar(pagina: int, tamano: int, estado: EstadoNotificacion, tipo: TipoNotificacion) : PaginaDTO
+    }
+
+    class NotificacionEventListener {
+        +alRegistrarMascota(evento: MascotaRegistradaEvent)
+        +alAplicarTratamiento(evento: TratamientoAplicadoEvent)
+        +alDarDeAlta(evento: MascotaDadaDeAltaEvent)
+    }
+
+    class EmailService {
+        +enviar(mensaje: MensajeCorreo)
+    }
+
     class ReporteTabular {
         -titulo: String
         -subtitulo: String
@@ -200,6 +247,13 @@ direction TB
         +descargarVentas(mes: Integer, anio: Integer, formato: String) : ResponseEntity~byte[]~
         +descargarInventario(formato: String) : ResponseEntity~byte[]~
     }
+
+
+    NotificacionEmail --> TipoNotificacion :tipo
+    NotificacionEmail --> EstadoNotificacion :estado
+    NotificacionService --> NotificacionEmail :guarda
+    NotificacionService --> EmailService :envía
+    NotificacionEventListener --> NotificacionService :AFTER_COMMIT + @Async
 
     Administrador "1" -- "0..*" Veterinario : gestiona
     Dueno "1" *-- "0..*" Mascota : posee

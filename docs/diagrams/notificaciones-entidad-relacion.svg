@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="430" viewBox="0 0 900 430" role="img" aria-label="Diagrama entidad relación de notificaciones por correo">
+  <rect width="900" height="430" fill="#ffffff"/>
+  <text x="24" y="34" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#0f3d2e">Fase 3 — NotificacionEmail (referencia lógica)</text>
+  <g font-family="Arial, sans-serif" font-size="12">
+    <rect x="40" y="80" width="180" height="90" rx="6" fill="#e8faf2" stroke="#006c52"/>
+    <text x="52" y="102" font-weight="bold">MASCOTA</text>
+    <text x="52" y="124">Long id PK</text>
+    <text x="52" y="144">String nombre</text>
+    <text x="52" y="164">Long dueno_id FK</text>
+
+    <rect x="330" y="70" width="340" height="260" rx="6" fill="#fff7ed" stroke="#ea580c"/>
+    <text x="342" y="92" font-weight="bold">NOTIFICACION_EMAIL</text>
+    <text x="342" y="114">Long id PK</text>
+    <text x="342" y="134">TipoNotificacion tipo (no nulo)</text>
+    <text x="342" y="154">EstadoNotificacion estado (no nulo)</text>
+    <text x="342" y="174">String destinatario (nullable, 254)</text>
+    <text x="342" y="194">String asunto (no nulo, 200)</text>
+    <text x="342" y="214">Long mascota_id — sin FK</text>
+    <text x="342" y="234">String mascota_nombre (no nulo, 100)</text>
+    <text x="342" y="254">Long referencia_id (nullable)</text>
+    <text x="342" y="274">LocalDateTime fecha_creacion / fecha_envio</text>
+    <text x="342" y="294">Integer intentos = 0</text>
+    <text x="342" y="314">String mensaje_error (nullable, 500)</text>
+
+    <rect x="730" y="90" width="140" height="70" rx="6" fill="#f3f4f6" stroke="#6b7280"/>
+    <text x="742" y="112" font-weight="bold">TRATAMIENTO</text>
+    <text x="742" y="132">Long id PK</text>
+    <text x="742" y="150">referencia si tipo = TRATAMIENTO</text>
+
+    <rect x="730" y="250" width="140" height="70" rx="6" fill="#f3f4f6" stroke="#6b7280"/>
+    <text x="742" y="272" font-weight="bold">FACTURA</text>
+    <text x="742" y="292">Long id PK</text>
+    <text x="742" y="310">referencia si tipo = MASCOTA_ALTA</text>
+
+    <path d="M220 125 L330 180" stroke="#ea580c" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#e)"/>
+    <text x="228" y="150" font-size="11" fill="#ea580c">0..* referencia lógica sin FK</text>
+    <path d="M670 200 L730 140" stroke="#6b7280" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#r)"/>
+    <path d="M670 270 L730 285" stroke="#6b7280" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#r)"/>
+    <text x="40" y="380">Índices: (estado) y (mascota_id, tipo, fecha_creacion).</text>
+    <text x="40" y="400">La bitácora NO se borra en cascada: AC19 elimina mascota/dueño y conserva el historial de correos.</text>
+  </g>
+  <defs>
+    <marker id="e" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#ea580c"/></marker>
+    <marker id="r" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#6b7280"/></marker>
+  </defs>
+</svg>

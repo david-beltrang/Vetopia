@@ -21,4 +21,11 @@ public interface FacturacionService {
 
     /** Devuelve el detalle de una factura validando el acceso del solicitante. */
     FacturaDTO obtenerFactura(Long facturaId);
+
+    /**
+     * Devuelve el detalle de una factura sin validar el contexto de seguridad.
+     * Lo usan procesos internos, como el listener de correo que corre sin
+     * autenticación en otro hilo; nunca debe llamarse desde un controlador.
+     */
+    FacturaDTO obtenerFacturaInterna(Long facturaId);
 }

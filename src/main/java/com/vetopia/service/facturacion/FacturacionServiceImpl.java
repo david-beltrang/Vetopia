@@ -116,6 +116,15 @@ public class FacturacionServiceImpl implements FacturacionService {
         return mapearFactura(factura, tratamientoRepository.findByFacturaIdOrderByFechaAsc(facturaId));
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public FacturaDTO obtenerFacturaInterna(Long facturaId) {
+        Factura factura = facturaRepository.findConDetallePorId(facturaId)
+                .orElseThrow(() -> new RecursoNoEncontradoException(
+                        "No se encontró la factura con identificador " + facturaId + "."));
+        return mapearFactura(factura, tratamientoRepository.findByFacturaIdOrderByFechaAsc(facturaId));
+    }
+
     /** Cálculo compartido por la cuenta parcial y por el alta facturada. */
     private CuentaDTO calcularCuenta(Mascota mascota, LocalDate fechaAlta, Long tarifaDiaria,
             List<Tratamiento> tratamientos) {

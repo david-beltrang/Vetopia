@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+  <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background-color:#eef2f1;padding:24px 0;">
+    <tr>
+      <td align="center">
+        <table role="presentation" cellpadding="0" cellspacing="0" width="600" style="width:100%;max-width:600px;background-color:#ffffff;border-radius:12px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;">
+          <tr><td th:replace="~{html/fragmentos :: cabecera}"></td></tr>
+          <tr>
+            <td style="padding:28px 24px;color:#1c2b29;">
+              <h1 style="margin:0 0 16px;font-size:22px;color:#0b3d3b;" th:text="${titulo}">Bienvenida</h1>
+              <p style="margin:0 0 16px;font-size:15px;line-height:1.6;">
+                Hola <span th:text="${nombreDueno}">cliente</span>: recibimos a
+                <strong th:text="${nombreMascota}">tu mascota</strong> en nuestra unidad de hospitalización.
+              </p>
+              <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="border:1px solid #dce5e2;border-radius:8px;font-size:14px;">
+                <tr><td style="padding:8px 12px;color:#4a5b58;">Especie</td><td style="padding:8px 12px;" th:text="${especie}">Perro</td></tr>
+                <tr><td style="padding:8px 12px;color:#4a5b58;">Raza</td><td style="padding:8px 12px;" th:text="${raza}">Criollo</td></tr>
+                <tr><td style="padding:8px 12px;color:#4a5b58;">Edad</td><td style="padding:8px 12px;" th:text="${edad}">3 años</td></tr>
+                <tr><td style="padding:8px 12px;color:#4a5b58;">Peso</td><td style="padding:8px 12px;" th:text="${peso}">9.0</td></tr>
+                <tr><td style="padding:8px 12px;color:#4a5b58;">Diagnóstico</td><td style="padding:8px 12px;" th:text="${enfermedad}">En evaluación</td></tr>
+                <tr><td style="padding:8px 12px;color:#4a5b58;">Fecha de ingreso</td><td style="padding:8px 12px;" th:text="${fechaIngreso}">Hoy</td></tr>
+              </table>
+              <p style="margin:22px 0 0;">
+                <a th:href="${urlPortal}" style="display:inline-block;background-color:#006c52;color:#ffffff;padding:12px 20px;border-radius:24px;text-decoration:none;font-size:14px;"
+                  th:text="${etiquetaPortal}">Ver el estado</a>
+              </p>
+            </td>
+          </tr>
+          <tr><td th:replace="~{html/fragmentos :: pie}"></td></tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
