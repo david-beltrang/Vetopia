@@ -30,6 +30,7 @@ import com.vetopia.entities.mascota.dominio_attr.DominioEstado;
 import com.vetopia.repository.UserRepository;
 import com.vetopia.rest.VeterinarioRestController;
 import com.vetopia.security.CustomUserDetailService;
+import com.vetopia.security.JWTGenerator;
 import com.vetopia.service.veterinario.VeterinarioService;
 
 @WebMvcTest(VeterinarioRestController.class)
@@ -54,6 +55,9 @@ public class VeterinarioControllerTest {
 
     @MockitoBean
     private AuthenticationManager authenticationManager;
+
+    @MockitoBean
+    private JWTGenerator jwtGenerator;
 
     // GET (listar todos) 
     @Test
