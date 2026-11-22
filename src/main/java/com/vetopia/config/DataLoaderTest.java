@@ -1,7 +1,11 @@
 package com.vetopia.config;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Random;
 import java.util.Set;
 
@@ -12,8 +16,11 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.vetopia.entities.Administrador;
+import com.vetopia.entities.Cita;
+import com.vetopia.entities.CitaMascota;
 import com.vetopia.entities.Droga;
 import com.vetopia.entities.Dueno;
+import com.vetopia.entities.EstadoCita;
 import com.vetopia.entities.Tratamiento;
 import com.vetopia.entities.Veterinario;
 import com.vetopia.entities.mascota.Mascota;
@@ -22,12 +29,13 @@ import com.vetopia.entities.mascota.dominio_attr.DominioEspecie;
 import com.vetopia.entities.mascota.dominio_attr.DominioSexo;
 import com.vetopia.exception.RecursoNoEncontradoException;
 import com.vetopia.repository.AdministradorRepository;
+import com.vetopia.repository.CitaMascotaRepository;
+import com.vetopia.repository.CitaRepository;
 import com.vetopia.repository.DrogaRepository;
 import com.vetopia.repository.DuenoRepository;
 import com.vetopia.repository.MascotaRepository;
 import com.vetopia.repository.TratamientoRepository;
 import com.vetopia.repository.VeterinarioRepository;
-import com.vetopia.service.tratamiento.TratamientoService;
 
 // Script inicializador de datos para poblar la BD
 @Component 
@@ -47,7 +55,10 @@ public class DataLoaderTest implements CommandLineRunner {
     private DrogaRepository drogaRepository;
 
     @Autowired
-    private TratamientoService tratamientoService;
+    private CitaRepository citaRepository;
+
+    @Autowired
+    private CitaMascotaRepository citaMascotaRepository;
 
     @Autowired
     private VeterinarioRepository veterinarioRepository;
@@ -85,9 +96,7 @@ public class DataLoaderTest implements CommandLineRunner {
         poblarDrogas();
         poblarMascotas();
         poblarTratamientos();
-
-        long totalTratamientosAplicados = tratamientoService.contarTratamientosAplicados();
-        System.out.println("Total de tratamientos aplicados: " + totalTratamientosAplicados);
+        poblarCitas();
     }
 
     // Crea los clientes (dueños) de prueba. Lleva registro de las cédulas y
@@ -190,8 +199,8 @@ public class DataLoaderTest implements CommandLineRunner {
             }
             drogaRepository.save(Droga.builder()
                     .nombre(d[0])
-                    .precioCompra(Double.parseDouble(d[1].trim()))
-                    .precioVenta(Double.parseDouble(d[2].trim()))
+                    .precioCompra(Long.parseLong(d[1].trim()))
+                    .precioVenta(Long.parseLong(d[2].trim()))
                     .unidadesDisponibles(Integer.parseInt(d[3].trim()))
                     .unidadesVendidas(Integer.parseInt(d[4].trim()))
                     .build());
@@ -217,6 +226,9 @@ public class DataLoaderTest implements CommandLineRunner {
             int numeroDueno = random.nextInt(1, (int) cantidadDuenos + 1);
             Dueno dueno = duenoRepository.findById((long) numeroDueno)
                     .orElseThrow(() -> new RecursoNoEncontradoException("Dueño no encontrado: " + numeroDueno));
+            DominioEstado estado = estadoAleatorio();
+            LocalDate fechaIngreso = LocalDate.now().minusDays(random.nextInt(400) + 1);
+            LocalDate fechaAlta = estado == DominioEstado.ACTIVO ? null : fechaIngreso.plusDays(random.nextInt(1, 30));
             mascotaRepository.save(Mascota.builder()
                     .nombre(nombres[random.nextInt(nombres.length)])
                     .especie(DominioEspecie.values()[random.nextInt(DominioEspecie.values().length)])
@@ -226,9 +238,10 @@ public class DataLoaderTest implements CommandLineRunner {
                     .imagen(imagenes[random.nextInt(imagenes.length)])
                     .pesoKg(redondear(random.nextDouble() * 50))
                     .color(colores[random.nextInt(colores.length)])
-                    .fechaIngreso(LocalDate.now().minusDays(random.nextInt(400) + 1))
+                    .fechaIngreso(fechaIngreso)
+                    .fechaAlta(fechaAlta)
                     .dueno(dueno)
-                    .estado(estadoAleatorio())
+                    .estado(estado)
                     .build());
         }
     }
@@ -271,7 +284,50 @@ public class DataLoaderTest implements CommandLineRunner {
                     .titulo(titulos[random.nextInt(titulos.length)])
                     .descripcion(descripciones[random.nextInt(descripciones.length)])
                     .completado(random.nextBoolean())
+                    .precioUnitario(droga.getPrecioVenta())
                     .build());
+        }
+    }
+
+    // Crea citas de demostración para que el perfil de pruebas tenga el mismo
+    // escenario inicial que el perfil por defecto (agendas y lista de
+    // especialidades con datos reales desde el primer arranque).
+    private void poblarCitas() {
+        List<Veterinario> veterinarios = veterinarioRepository.findAll().stream()
+                .filter(veterinario -> veterinario.getEstado() == DominioEstado.ACTIVO)
+                .sorted((a, b) -> a.getId().compareTo(b.getId()))
+                .toList();
+        List<Mascota> mascotas = mascotaRepository.findAll().stream()
+                .sorted((a, b) -> a.getId().compareTo(b.getId()))
+                .toList();
+
+        if (veterinarios.isEmpty() || mascotas.isEmpty()) {
+            return;
+        }
+
+        LocalTime[] horas = { LocalTime.of(9, 0), LocalTime.of(10, 30), LocalTime.of(14, 0), LocalTime.of(15, 30) };
+        LocalDate fecha = LocalDate.now(ZoneId.of("America/Bogota")).plusDays(1);
+        while (fecha.getDayOfWeek() == java.time.DayOfWeek.SUNDAY) {
+            fecha = fecha.plusDays(1);
+        }
+
+        int cantidadCitasDemo = Math.min(8, veterinarios.size() * 2);
+        for (int i = 0; i < cantidadCitasDemo; i++) {
+            Veterinario veterinario = veterinarios.get(i % veterinarios.size());
+            Mascota mascota = mascotas.get((i * 7) % mascotas.size());
+            LocalDateTime inicio = LocalDateTime.of(fecha.plusDays(i / horas.length), horas[i % horas.length]);
+
+            Cita cita = citaRepository.save(Cita.builder()
+                    .dueno(mascota.getDueno())
+                    .veterinario(veterinario)
+                    .fechaHoraInicio(inicio)
+                    .fechaHoraFin(inicio.plusMinutes(30))
+                    .motivo("Consulta preventiva y revisión general.")
+                    .especialidad(veterinario.getEspecialidad())
+                    .estado(EstadoCita.CONFIRMADA)
+                    .creadaEn(LocalDateTime.now(ZoneId.of("America/Bogota")))
+                    .build());
+            citaMascotaRepository.save(CitaMascota.builder().cita(cita).mascota(mascota).build());
         }
     }
 

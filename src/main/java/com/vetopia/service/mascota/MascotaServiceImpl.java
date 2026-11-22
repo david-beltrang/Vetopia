@@ -1,5 +1,6 @@
 package com.vetopia.service.mascota;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -82,6 +83,9 @@ public class MascotaServiceImpl implements MascotaService {
         if (mascota.getFechaIngreso() == null) {
             throw new ParametroInvalidoException("Debe indicar la fecha de ingreso de la mascota.");
         }
+        // La hospitalización comienza hoy y todavía no hay fecha de alta.
+        mascota.setFechaIngreso(LocalDate.now());
+        mascota.setFechaAlta(null);
         String imagen = imagenService.guardarFoto(foto);
         // Si se subió una foto, la asociamos a la mascota
         if (imagen != null) {
@@ -139,7 +143,14 @@ public class MascotaServiceImpl implements MascotaService {
             throw new ParametroInvalidoException("No se especificó el estado de la mascota.");
         }
         Mascota mascota = obtenerMascotaPorId(id);
-        mascota.setEstado(DominioEstado.fromValor(estado));
+        DominioEstado nuevoEstado = DominioEstado.fromValor(estado);
+        mascota.setEstado(nuevoEstado);
+        // Reactivar equivale a un nuevo ingreso: se reinicia la estadía y se
+        // limpia la fecha de alta de la hospitalización anterior.
+        if (nuevoEstado == DominioEstado.ACTIVO) {
+            mascota.setFechaIngreso(LocalDate.now());
+            mascota.setFechaAlta(null);
+        }
         mascotaRepository.save(mascota);
     }
 
