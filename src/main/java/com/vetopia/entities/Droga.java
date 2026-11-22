@@ -11,6 +11,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
+import jakarta.validation.constraints.Min;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -40,13 +41,21 @@ public class Droga {
     @Builder.Default
     @Column(nullable = false)
     private Long precioVenta = 0L;
+    @Builder.Default
     @Column(nullable = false)
     private Integer unidadesDisponibles = 0;
+    @Builder.Default
     @Column(nullable = false)
     private Integer unidadesVendidas = 0;
+    /** Cantidad mínima de unidades disponibles antes de generar una alerta. */
+    @Builder.Default
+    @Min(0)
+    @Column(nullable = false)
+    private Integer umbralMinimo = 10;
 
     // Relación 1-n con Tratamiento: mappedBy apunta a "droga" en Tratamiento
     // dueño de la FK. Con cascade, al borrar la droga se borran sus tratamientos
+    @Builder.Default
     @JsonIgnore 
     @OneToMany(mappedBy = "droga")
     private List<Tratamiento> tratamientos = new ArrayList<>();
@@ -58,5 +67,6 @@ public class Droga {
         this.precioVenta = precioVenta;
         this.unidadesDisponibles = unidadesDisponibles;
         this.unidadesVendidas = unidadesVendidas;
+        this.umbralMinimo = 10;
     }
 }

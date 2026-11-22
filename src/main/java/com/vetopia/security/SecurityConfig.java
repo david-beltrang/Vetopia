@@ -46,6 +46,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.PUT, "/mascota/**").access(conTokenYRol("VETERINARIO"))
                 .requestMatchers(HttpMethod.DELETE, "/mascota/**").access(conTokenYRol("VETERINARIO"))
                 .requestMatchers(HttpMethod.POST, "/veterinario").access(conTokenYRol("ADMIN"))
+                // Los endpoints nuevos de administración exigen JWT y autoridad ADMIN.
+                .requestMatchers("/api/admin/**").access(conTokenYRol("ADMIN"))
                 .requestMatchers("/mascota/**").authenticated()
                 .anyRequest().permitAll()
             )

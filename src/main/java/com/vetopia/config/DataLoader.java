@@ -247,18 +247,25 @@ public class DataLoader implements CommandLineRunner {
         drogasLoader.poblarMatrizDesdeExcel(rutaDrogasExcel);
         String[][] datos = drogasLoader.getMatrizDatos();
         
+        int filaValida = 0;
         for (String[] d : datos) {
             // Omite filas vacías o incompletas del Excel
             if (d[0] == null || d[0].isBlank() || d[1] == null || d[1].isBlank()) {
                 continue;
             }
+            int unidadesDisponibles = Integer.parseInt(d[3].trim());
+            // Dos medicamentos de ejemplo quedan deliberadamente bajo el umbral
+            // para que el dashboard muestre alertas desde el primer arranque.
+            int umbralMinimo = filaValida < 2 ? Math.max(15, unidadesDisponibles + 5) : 10;
             drogaRepository.save(Droga.builder()
                     .nombre(d[0])
                     .precioCompra(Long.parseLong(d[1].trim()))
                     .precioVenta(Long.parseLong(d[2].trim()))
-                    .unidadesDisponibles(Integer.parseInt(d[3].trim()))
+                    .unidadesDisponibles(unidadesDisponibles)
                     .unidadesVendidas(Integer.parseInt(d[4].trim()))
+                    .umbralMinimo(umbralMinimo)
                     .build());
+            filaValida++;
         }
     }
 

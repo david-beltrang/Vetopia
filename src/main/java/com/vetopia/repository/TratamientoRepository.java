@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.repository.query.Param;
 import org.springframework.data.jpa.repository.Query;
 
+import com.vetopia.dto.ConsumoDrogaProjection;
 import com.vetopia.entities.Tratamiento;
 
 
@@ -31,6 +32,14 @@ public interface TratamientoRepository extends JpaRepository<Tratamiento, Long> 
 
     @Query("SELECT COUNT(t) FROM Tratamiento t WHERE t.fecha >= :inicio")
     long contarDesde(@Param("inicio") LocalDate inicio);
+
+    // Una sola consulta agrupada evita el problema N+1 al calcular el consumo
+    // de cada medicamento que aparece en las alertas de inventario.
+    @Query("SELECT t.droga.id AS drogaId, COUNT(t) AS consumo "
+            + "FROM Tratamiento t "
+            + "WHERE t.fecha >= :inicio "
+            + "GROUP BY t.droga.id")
+    List<ConsumoDrogaProjection> contarPorDrogaDesde(@Param("inicio") LocalDate inicio);
 
     @Query("SELECT t.droga.nombre, COUNT(t) "
             + "FROM Tratamiento t "
