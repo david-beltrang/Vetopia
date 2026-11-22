@@ -10,8 +10,8 @@ direction TB
 	    +actualizarVeterinario(veterinario: Veterinario)
 	    +cambiarEstadoVeterinario(id: int, estado: String)
 	    +generarDashboard() : Dashboard
-	    +calcularVentasTotales() : float
-	    +calcularGananciasTotales() : float
+	    +calcularVentasTotales() : long
+	    +calcularGananciasTotales() : long
 	    +obtenerTop3Tratamientos() : List~Droga~
     }
 
@@ -53,7 +53,11 @@ direction TB
 
     class Tratamiento {
 	    -id: int
-	    -fecha: Date
+	    -fecha: LocalDate
+	    -titulo: String
+	    -descripcion: String
+	    -completado: boolean
+	    -precioUnitario: Long
 	    +crear()
 	    +consultarDetalle()
     }
@@ -61,8 +65,8 @@ direction TB
     class Droga {
 	    -id: int
 	    -nombre: String
-	    -precioCompra: float
-	    -precioVenta: float
+	    -precioCompra: Long
+	    -precioVenta: Long
 	    -unidadesDisponibles: int
 	    -unidadesVendidas: int
 	    +actualizarInventario(unidades: int)
@@ -73,6 +77,21 @@ direction TB
     }
 
     class Mascota {
+	    -id: int
+	    -nombre: String
+	    -especie: Especie
+	    -raza: String
+	    -edad: double
+	    -sexo: Sexo
+	    -imagen: String
+	    -pesoKg: double
+	    -color: String
+	    -fechaIngreso: LocalDate
+	    -fechaAlta: LocalDate
+	    -estado: Estado
+	    +getDuenoId() : Long
+	    +tieneImagen() : boolean
+	    +obtenerEdadDescripcion() : String
     }
 
     Administrador "1" -- "0..*" Veterinario : gestiona
