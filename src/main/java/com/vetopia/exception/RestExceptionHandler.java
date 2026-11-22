@@ -3,6 +3,8 @@ package com.vetopia.exception;
 import java.time.LocalDateTime;
 import java.util.stream.Collectors;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -29,6 +31,8 @@ import jakarta.validation.ConstraintViolationException;
  */
 @RestControllerAdvice(basePackages = "com.vetopia.rest")
 public class RestExceptionHandler {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(RestExceptionHandler.class);
 
     // 404 Not Found: la fila no existe en la BD (dueño, mascota, tratamiento,
     // droga, veterinario o administrador con ese id). Nace en la capa service.
@@ -93,6 +97,9 @@ public class RestExceptionHandler {
     // mensaje original porque podría filtrar detalles internos (SQL, rutas...).
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> manejarErrorGeneral(Exception ex, HttpServletRequest request) {
+        // Se registra el detalle en el servidor para poder diagnosticar sin
+        // filtrar información interna en la respuesta al cliente.
+        LOGGER.error("Error inesperado al procesar {}", request.getRequestURI(), ex);
         return construir(HttpStatus.INTERNAL_SERVER_ERROR,
                 "Ocurrió un error inesperado. Intente nuevamente.", request);
     }

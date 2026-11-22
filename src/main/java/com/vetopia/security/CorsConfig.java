@@ -5,11 +5,16 @@ import java.util.Arrays;
 import org.springframework.web.filter.CorsFilter;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+// Registra el filtro CORS global antes de Spring Security para que las
+// peticiones preflight (OPTIONS) de Angular no sean rechazadas por el
+// filtro de autorización. Sin @Configuration este bean nunca se crea.
+@Configuration
 public class CorsConfig {
     
     @Bean
