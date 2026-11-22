@@ -141,6 +141,8 @@ Luego abre en el navegador:
 | `http://localhost:8090/veterinario/mascotas/ficha?id=1` | Ficha clínica de la mascota con id 1 |
 | `http://localhost:8090/cliente/mascotas` | Portal del cliente: listado de mascotas |
 | `http://localhost:8090/cliente/mascotas/detalle?id=1` | Detalle de la mascota con id 1 |
+| `http://localhost:8090/swagger-ui.html` | Swagger UI con los endpoints REST |
+| `http://localhost:8090/v3/api-docs` | Especificación OpenAPI en JSON |
 
 ### Funcionalidades
 
