@@ -4,6 +4,6 @@ public record DashboardKpisDTO(
         long totalMascotas,
         long mascotasEnTratamiento,
         long tratamientosUltimoMes,
-        double ventasTotales,
-        double gananciasTotales) {
+        long ventasTotales,
+        long gananciasTotales) {
 }

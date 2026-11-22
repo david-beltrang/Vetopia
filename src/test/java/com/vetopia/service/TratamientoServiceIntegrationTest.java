@@ -95,8 +95,8 @@ class TratamientoServiceIntegrationTest {
 
         droga = drogaRepository.save(Droga.builder()
                 .nombre("Droga Test")
-                .precioCompra(10.0)
-                .precioVenta(20.0)
+                .precioCompra(10L)
+                .precioVenta(20L)
                 .unidadesDisponibles(5)
                 .unidadesVendidas(0)
                 .build());

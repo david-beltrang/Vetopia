@@ -21,12 +21,13 @@ public interface TratamientoRepository extends JpaRepository<Tratamiento, Long> 
     long countByVeterinarioId(Long veterinarioId);
 
     
-    // COALESCE Evita devolver null cuando aún no existen tratamientos registrados
-    @Query("SELECT COALESCE(SUM(t.droga.precioVenta), 0.0) FROM Tratamiento t")
-    double sumVentasAplicadas();
+    // COALESCE evita devolver null cuando aún no existen tratamientos registrados.
+    // Los importes son Long (pesos colombianos enteros) en toda la aplicación.
+    @Query("SELECT COALESCE(SUM(t.droga.precioVenta), 0L) FROM Tratamiento t")
+    long sumVentasAplicadas();
 
-    @Query("SELECT COALESCE(SUM(t.droga.precioVenta - t.droga.precioCompra), 0.0) FROM Tratamiento t")
-    double sumGananciasAplicadas();
+    @Query("SELECT COALESCE(SUM(t.droga.precioVenta - t.droga.precioCompra), 0L) FROM Tratamiento t")
+    long sumGananciasAplicadas();
 
     @Query("SELECT COUNT(t) FROM Tratamiento t WHERE t.fecha >= :inicio")
     long contarDesde(@Param("inicio") LocalDate inicio);

@@ -41,7 +41,6 @@ import com.vetopia.repository.RoleRepository;
 import com.vetopia.repository.TratamientoRepository;
 import com.vetopia.repository.UserRepository;
 import com.vetopia.repository.VeterinarioRepository;
-import com.vetopia.service.tratamiento.TratamientoService;
 
 // Script inicializador de datos para poblar la BD.
 // En el perfil "test" se usa DataLoaderTest, que también carga datos de prueba.
@@ -62,9 +61,6 @@ public class DataLoader implements CommandLineRunner {
 
     @Autowired
     private DrogaRepository drogaRepository;
-
-    @Autowired
-    private TratamientoService tratamientoService;
 
     @Autowired
     private VeterinarioRepository veterinarioRepository;
@@ -122,9 +118,6 @@ public class DataLoader implements CommandLineRunner {
         poblarMascotas();
         poblarTratamientos();
         poblarCitas();
-
-        long totalTratamientosAplicados = tratamientoService.contarTratamientosAplicados();
-        System.out.println("Total de tratamientos aplicados: " + totalTratamientosAplicados);
     }
 
     // Crea los clientes (dueños) de prueba. Lleva registro de las cédulas y
@@ -261,8 +254,8 @@ public class DataLoader implements CommandLineRunner {
             }
             drogaRepository.save(Droga.builder()
                     .nombre(d[0])
-                    .precioCompra(Double.parseDouble(d[1].trim()))
-                    .precioVenta(Double.parseDouble(d[2].trim()))
+                    .precioCompra(Long.parseLong(d[1].trim()))
+                    .precioVenta(Long.parseLong(d[2].trim()))
                     .unidadesDisponibles(Integer.parseInt(d[3].trim()))
                     .unidadesVendidas(Integer.parseInt(d[4].trim()))
                     .build());
@@ -288,6 +281,11 @@ public class DataLoader implements CommandLineRunner {
             int numeroDueno = random.nextInt(1, (int) cantidadDuenos + 1);
             Dueno dueno = duenoRepository.findById((long) numeroDueno)
                     .orElseThrow(() -> new RecursoNoEncontradoException("Dueño no encontrado: " + numeroDueno));
+            DominioEstado estado = estadoAleatorio();
+            LocalDate fechaIngreso = LocalDate.now().minusDays(random.nextInt(400) + 1);
+            // Las mascotas inactivas ya fueron dadas de alta en algún momento;
+            // las activas siguen hospitalizadas y no tienen fecha de alta.
+            LocalDate fechaAlta = estado == DominioEstado.ACTIVO ? null : fechaIngreso.plusDays(random.nextInt(1, 30));
             mascotaRepository.save(Mascota.builder()
                     .nombre(nombres[random.nextInt(nombres.length)])
                     .especie(DominioEspecie.values()[random.nextInt(DominioEspecie.values().length)])
@@ -297,9 +295,10 @@ public class DataLoader implements CommandLineRunner {
                     .imagen(imagenes[random.nextInt(imagenes.length)])
                     .pesoKg(redondear(random.nextDouble() * 50))
                     .color(colores[random.nextInt(colores.length)])
-                    .fechaIngreso(LocalDate.now().minusDays(random.nextInt(400) + 1))
+                    .fechaIngreso(fechaIngreso)
+                    .fechaAlta(fechaAlta)
                     .dueno(dueno)
-                    .estado(estadoAleatorio())
+                    .estado(estado)
                     .build());
         }
     }
@@ -342,6 +341,7 @@ public class DataLoader implements CommandLineRunner {
                     .titulo(titulos[random.nextInt(titulos.length)])
                     .descripcion(descripciones[random.nextInt(descripciones.length)])
                     .completado(random.nextBoolean())
+                    .precioUnitario(droga.getPrecioVenta())
                     .build());
         }
     }

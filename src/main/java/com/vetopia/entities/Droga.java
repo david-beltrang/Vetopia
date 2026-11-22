@@ -32,10 +32,14 @@ public class Droga {
     private Long id;
     @Column(length = 100, nullable = false)
     private String nombre;
+    /** Precio de compra en pesos colombianos (valor entero, sin decimales). */
+    @Builder.Default
     @Column(nullable = false)
-    private Double precioCompra = 0.0;
+    private Long precioCompra = 0L;
+    /** Precio de venta en pesos colombianos (valor entero, sin decimales). */
+    @Builder.Default
     @Column(nullable = false)
-    private Double precioVenta = 0.0;
+    private Long precioVenta = 0L;
     @Column(nullable = false)
     private Integer unidadesDisponibles = 0;
     @Column(nullable = false)
@@ -48,7 +52,7 @@ public class Droga {
     private List<Tratamiento> tratamientos = new ArrayList<>();
 
     // Constructor adicional para crear una Droga con atributos específicos
-    public Droga(String nombre, Double precioCompra, Double precioVenta, Integer unidadesDisponibles, Integer unidadesVendidas) {
+    public Droga(String nombre, Long precioCompra, Long precioVenta, Integer unidadesDisponibles, Integer unidadesVendidas) {
         this.nombre = nombre;
         this.precioCompra = precioCompra;
         this.precioVenta = precioVenta;

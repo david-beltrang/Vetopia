@@ -70,7 +70,28 @@ public class Tratamiento {
     @Column(nullable = false)
     private Boolean completado = false;
 
-        public Tratamiento(LocalDate fecha, Mascota mascota, Veterinario veterinario, Droga droga, String titulo, String descripcion, Boolean completado) {
+    /**
+     * Precio de venta del medicamento al momento de aplicar el tratamiento (no
+     * cambia si luego sube el precio). Se expresa en pesos colombianos enteros.
+     */
+    @Builder.Default
+    @Column(nullable = false)
+    private Long precioUnitario = 0L;
+
+    /**
+     * Constructor de conveniencia usado por las pruebas de repositorio.
+     *
+     * @param fecha          fecha de aplicación del tratamiento
+     * @param mascota        paciente al que se aplica
+     * @param veterinario    profesional que lo aplica (puede ser nulo)
+     * @param droga          medicamento aplicado
+     * @param titulo         título del tratamiento
+     * @param descripcion    detalle clínico
+     * @param completado     si el tratamiento ya fue completado
+     * @param precioUnitario precio del medicamento al momento de aplicarlo
+     */
+    public Tratamiento(LocalDate fecha, Mascota mascota, Veterinario veterinario, Droga droga, String titulo,
+            String descripcion, Boolean completado, Long precioUnitario) {
         this.fecha = fecha;
         this.mascota = mascota;
         this.veterinario = veterinario;
@@ -78,5 +99,6 @@ public class Tratamiento {
         this.titulo = titulo;
         this.descripcion = descripcion;
         this.completado = completado;
+        this.precioUnitario = precioUnitario;
     }
 }

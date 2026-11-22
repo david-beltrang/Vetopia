@@ -166,6 +166,9 @@ public class TratamientoServiceImpl implements TratamientoService {
         if (tratamiento.getCompletado() == null) {
             tratamiento.setCompletado(false);
         }
+        // Se congela el precio de venta vigente para que cambios futuros del
+        // medicamento no alteren el valor histórico de este tratamiento.
+        tratamiento.setPrecioUnitario(droga.getPrecioVenta());
 
         guardar(tratamiento);
         drogaService.descontarUnidades(tratamiento.getDroga().getId(), 1);
