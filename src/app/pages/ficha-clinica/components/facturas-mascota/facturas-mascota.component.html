@@ -30,7 +30,7 @@
               <td class="py-3 pr-4 font-semibold">Nro. {{ factura.id }}</td>
               <td class="py-3 pr-4">{{ factura.fechaEmision | date: 'dd/MM/yyyy' }}</td>
               <td class="py-3 pr-4 text-right">{{ factura.diasEstadia }}</td>
-              <td class="py-3 pr-4 text-right font-semibold">{{ factura.total | currency: 'COP' : 'symbol' : '0' }}</td>
+              <td class="py-3 pr-4 text-right font-semibold">{{ factura.total | currency: 'COP' : 'symbol' : '1.0-0' }}</td>
               <td class="py-3 text-right">
                 <button
                   type="button"
