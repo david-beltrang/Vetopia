@@ -3,11 +3,15 @@ package com.vetopia.config;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.YearMonth;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.CommandLineRunner;
@@ -23,6 +27,7 @@ import com.vetopia.entities.ConfiguracionClinica;
 import com.vetopia.entities.Droga;
 import com.vetopia.entities.Dueno;
 import com.vetopia.entities.EstadoCita;
+import com.vetopia.entities.Factura;
 import com.vetopia.entities.Role;
 import com.vetopia.entities.Tratamiento;
 import com.vetopia.entities.UserEntity;
@@ -38,6 +43,7 @@ import com.vetopia.repository.CitaRepository;
 import com.vetopia.repository.ConfiguracionClinicaRepository;
 import com.vetopia.repository.DrogaRepository;
 import com.vetopia.repository.DuenoRepository;
+import com.vetopia.repository.FacturaRepository;
 import com.vetopia.repository.MascotaRepository;
 import com.vetopia.repository.RoleRepository;
 import com.vetopia.repository.TratamientoRepository;
@@ -71,6 +77,9 @@ public class DataLoaderTest implements CommandLineRunner {
     private ConfiguracionClinicaRepository configuracionClinicaRepository;
 
     @Autowired
+    private FacturaRepository facturaRepository;
+
+    @Autowired
     private VeterinarioRepository veterinarioRepository;
 
     @Autowired
@@ -88,10 +97,13 @@ public class DataLoaderTest implements CommandLineRunner {
     // Fija la semilla para que los datos aleatorios generados sean consistentes entre ejecuciones
     private final Random random = new Random(42L);
 
-    // Cantidad de datos de prueba: 50 clientes, 100 mascotas y 80 tratamientos.
+    // Cantidad de datos de prueba: 50 clientes, 100 mascotas y 240 tratamientos
+    // (4 por mes) para que cada periodo del reporte tenga información.
     private static final int CANTIDAD_DUENOS = 50;
     private static final int CANTIDAD_MASCOTAS = 100;
-    private static final int CANTIDAD_TRATAMIENTOS = 80;
+    private static final int CANTIDAD_TRATAMIENTOS = 240;
+    // El selector de reportes ofrece el año actual y los 4 anteriores (60 meses).
+    private static final int MESES_REPORTE = 60;
     private String rutaDrogasExcel = "drogasVetopia.xlsx";
 
     // Opciones de nombres para generar clientes aleatorios con variedad
@@ -119,7 +131,9 @@ public class DataLoaderTest implements CommandLineRunner {
         poblarAdministradores();
         poblarDrogas();
         poblarMascotas();
-        poblarTratamientos();
+        List<Tratamiento> tratamientos = poblarTratamientos();
+        poblarFacturasReportes(tratamientos);
+        actualizarVentasDrogas();
         poblarCitas();
     }
 
@@ -238,8 +252,10 @@ public class DataLoaderTest implements CommandLineRunner {
             }
             int unidadesDisponibles = Integer.parseInt(d[3].trim());
             // Dos medicamentos de ejemplo quedan deliberadamente bajo el umbral
-            // para que las pruebas del dashboard tengan alertas reales.
-            int umbralMinimo = filaValida < 2 ? Math.max(15, unidadesDisponibles + 5) : 10;
+            // para que las pruebas del dashboard tengan alertas reales. El resto
+            // usa un umbral bajo; con 10 todos los medicamentos del Excel saldrían
+            // "BAJO" y el reporte de inventario no sería informativo.
+            int umbralMinimo = filaValida < 2 ? Math.max(15, unidadesDisponibles + 5) : 3;
             drogaRepository.save(Droga.builder()
                     .nombre(d[0])
                     .precioCompra(Long.parseLong(d[1].trim()))
@@ -292,7 +308,7 @@ public class DataLoaderTest implements CommandLineRunner {
     }
 
     // Cada tratamiento se asocia con una mascota, un veterinario y una droga existentes
-    private void poblarTratamientos() {
+    private List<Tratamiento> poblarTratamientos() {
         long cantidadMascotas = mascotaRepository.count();
         long cantidadVeterinarios = veterinarioRepository.count();
         long cantidadDrogas = drogaRepository.count();
@@ -308,8 +324,11 @@ public class DataLoaderTest implements CommandLineRunner {
                 "Limpieza de la zona, drenaje y vendaje.",
                 "Consulta con recomendaciones de alimentación y ejercicio." };
 
-        // Genera una cantidad fija para que el dashboard siempre tenga datos suficientes.
+        // Genera una cantidad fija para que el dashboard y los reportes mensuales
+        // siempre tengan datos suficientes.
         int cantidadTratamientos = CANTIDAD_TRATAMIENTOS;
+        LocalDate hoy = LocalDate.now(ZoneId.of("America/Bogota"));
+        List<Tratamiento> creados = new ArrayList<>();
         // Crea tratamientos aleatorios asignando cada uno a una mascota, un veterinario y una droga existentes
         for (int i = 0; i < cantidadTratamientos; i++) {
             int numeroMascota = random.nextInt(1, (int) cantidadMascotas + 1);
@@ -321,8 +340,8 @@ public class DataLoaderTest implements CommandLineRunner {
             int numeroDroga = random.nextInt(1, (int) cantidadDrogas + 1);
             Droga droga = drogaRepository.findById((long) numeroDroga)
                     .orElseThrow(() -> new RecursoNoEncontradoException("Droga no encontrada: " + numeroDroga));
-            tratamientoRepository.save(Tratamiento.builder()
-                    .fecha(LocalDate.now().minusDays(random.nextInt(120) + 1))
+            Tratamiento tratamiento = tratamientoRepository.save(Tratamiento.builder()
+                    .fecha(fechaTratamientoReporte(i, hoy))
                     .mascota(mascota)
                     .veterinario(veterinario)
                     .droga(droga)
@@ -331,7 +350,101 @@ public class DataLoaderTest implements CommandLineRunner {
                     .completado(random.nextBoolean())
                     .precioUnitario(droga.getPrecioVenta())
                     .build());
+            creados.add(tratamiento);
         }
+        return creados;
+    }
+
+    /**
+     * Reparte los tratamientos entre los 60 meses que puede elegir el admin en
+     * Reportes (año actual y cuatro anteriores) para que el reporte de ventas
+     * tenga datos al cambiar de mes o año.
+     */
+    private LocalDate fechaTratamientoReporte(int indice, LocalDate hoy) {
+        YearMonth periodo = YearMonth.from(hoy).minusMonths(indice % MESES_REPORTE);
+        int diaMaximo = ultimoDiaDelPeriodo(periodo, hoy);
+        return periodo.atDay(1 + random.nextInt(diaMaximo));
+    }
+
+    /** Último día con datos del periodo; en el mes actual no se generan fechas futuras. */
+    private static int ultimoDiaDelPeriodo(YearMonth periodo, LocalDate hoy) {
+        return YearMonth.from(hoy).equals(periodo)
+                ? Math.max(1, hoy.getDayOfMonth())
+                : Math.min(28, periodo.lengthOfMonth());
+    }
+
+    /**
+     * Siembra facturas para que "Ingresos por estadía" y "Total facturado" del
+     * reporte de ventas tengan datos en cualquier mes del selector. La mitad de
+     * los tratamientos queda facturada y la otra mitad pendiente para conservar
+     * el flujo de alta facturada de la ficha clínica.
+     */
+    private void poblarFacturasReportes(List<Tratamiento> tratamientos) {
+        if (tratamientos.isEmpty()) {
+            return;
+        }
+        long tarifaDiaria = configuracionClinicaRepository.findById(1L)
+                .map(ConfiguracionClinica::getTarifaDiaria)
+                .orElse(80_000L);
+        LocalDate hoy = LocalDate.now(ZoneId.of("America/Bogota"));
+        YearMonth mesActual = YearMonth.from(hoy);
+
+        for (int i = 0; i < MESES_REPORTE; i++) {
+            YearMonth periodo = mesActual.minusMonths(i);
+            List<Tratamiento> delPeriodo = tratamientos.stream()
+                    .filter(tratamiento -> YearMonth.from(tratamiento.getFecha()).equals(periodo))
+                    .toList();
+            Map<Long, List<Tratamiento>> porMascota = delPeriodo.stream()
+                    .filter(tratamiento -> tratamiento.getId() % 2 == 0)
+                    .collect(Collectors.groupingBy(tratamiento -> tratamiento.getMascota().getId()));
+
+            if (porMascota.isEmpty()) {
+                Mascota mascota = delPeriodo.isEmpty()
+                        ? tratamientos.get(0).getMascota() : delPeriodo.get(0).getMascota();
+                crearFacturaReporte(periodo, i, hoy, tarifaDiaria, mascota, List.of());
+                continue;
+            }
+            for (List<Tratamiento> facturables : porMascota.values()) {
+                crearFacturaReporte(periodo, i, hoy, tarifaDiaria,
+                        facturables.get(0).getMascota(), facturables);
+            }
+        }
+    }
+
+    /** Crea una factura demo y asocia con ella los tratamientos indicados. */
+    private void crearFacturaReporte(YearMonth periodo, int indice, LocalDate hoy, long tarifaDiaria,
+            Mascota mascota, List<Tratamiento> facturables) {
+        long subtotalTratamientos = facturables.stream()
+                .mapToLong(tratamiento -> tratamiento.getPrecioUnitario() == null
+                        ? 0L : tratamiento.getPrecioUnitario())
+                .sum();
+        int diasEstadia = 1 + (indice % 5);
+        long subtotalEstadia = diasEstadia * tarifaDiaria;
+        Factura factura = facturaRepository.save(Factura.builder()
+                .mascota(mascota)
+                .fechaEmision(periodo.atDay(Math.min(15, ultimoDiaDelPeriodo(periodo, hoy))))
+                .diasEstadia(diasEstadia)
+                .tarifaDiaria(tarifaDiaria)
+                .subtotalEstadia(subtotalEstadia)
+                .subtotalTratamientos(subtotalTratamientos)
+                .total(subtotalEstadia + subtotalTratamientos)
+                .build());
+        for (Tratamiento tratamiento : facturables) {
+            tratamiento.setFactura(factura);
+            tratamientoRepository.save(tratamiento);
+        }
+    }
+
+    /** Carga en el inventario las unidades vendidas usadas en los tratamientos. */
+    private void actualizarVentasDrogas() {
+        Map<Long, Integer> vendidasPorDroga = tratamientoRepository.findAll().stream()
+                .filter(tratamiento -> tratamiento.getDroga() != null)
+                .collect(Collectors.groupingBy(
+                        tratamiento -> tratamiento.getDroga().getId(), Collectors.summingInt(tratamiento -> 1)));
+        vendidasPorDroga.forEach((drogaId, cantidad) -> drogaRepository.findById(drogaId).ifPresent(droga -> {
+            droga.setUnidadesVendidas(droga.getUnidadesVendidas() + cantidad);
+            drogaRepository.save(droga);
+        }));
     }
 
     // Crea citas de demostración para que el perfil de pruebas tenga el mismo
