@@ -251,12 +251,14 @@ Desde la ficha clínica se accede a **Asignar tratamiento** (bloqueado si la mas
 | **`CitaMascota`** (`cita_mascotas`) | `id`, `cita`, `mascota` | Tabla de asociación para citas grupales: una cita puede incluir varias mascotas. |
 | **`Droga`** (`droga`) | `id`, `nombre`, `precioCompra`, `precioVenta`, `unidadesDisponibles`, `unidadesVendidas` | `@OneToMany` con `Tratamiento` (`@JsonIgnore`). El stock se descrementa al asignar tratamientos. |
 | **`Dueno`** (`dueno`) | `id`, `cedula` (unique), `nombre`, `correo` (unique), `contrasena`, `celular` (unique), `user`, `mascotas` | `@OneToOne` con `UserEntity` (rol `DUENO`); `@OneToMany(cascade=ALL)` con `Mascota` → borrado en cascada. |
+| **`Factura`** (`factura`) | `id`, `mascota`, `fechaEmision`, `diasEstadia`, `tarifaDiaria`, `subtotalEstadia`, `subtotalTratamientos`, `total`, `estadoCobro`, `fechaEnvioCuenta`, `intentosEnvio`, `fechaPago`, `referenciaPago`, `valorPagado`, `version` | Importes congelados al emitir. `estadoCobro` (`PENDIENTE/ENVIADA/PAGADA`) se persiste como texto; `@Version` y una actualización condicional evitan duplicar pagos. |
 | **`Veterinario`** (`veterinarios`) | `id`, `cedula`, `nombre`, `correo`, `contrasena`, `especialidad`, `numeroAtenciones`, `estado`, `urlFoto`, `user`, `tratamientos` | `@OneToOne` con `UserEntity` (rol `VETERINARIO`); `@OneToMany` tratamientos sin cascade (se desvinculan al eliminar). |
 | **`Mascota`** (`mascotas`) | `id`, `nombre`, `especie`, `raza`, `edad` (Double), `sexo`, `imagen`, `pesoKg`, `color`, `fechaIngreso`, `dueno`, `estado`, `tratamientos` | `@ManyToOne` a `Dueno`; `@OneToMany(cascade=ALL)` a `Tratamiento`. `getDuenoId()` expone solo el id en JSON; `tieneImagen()` y `obtenerEdadDescripcion()` son helpers de vista. |
 | **`Tratamiento`** (`tratamientos`) | `id`, `fecha`, `titulo`, `descripcion`, `completado`, `mascota`, `veterinario`, `droga` | FK a mascota y droga con `@OnDelete(CASCADE)`; veterinario nullable para conservar historial tras borrarlo. |
 | **`UserEntity`** (`users`) | `id`, `username`, `password` (BCrypt), `roles` | `@ManyToMany(EAGER)` con `Role` mediante `user_roles`. Base del login JWT. |
 | **`Role`** (`roles`) | `id`, `name` | Valores sembrados: `ADMIN`, `DUENO`, `VETERINARIO`. |
 | **`EstadoCita`** (enum) | `CONFIRMADA`, `CANCELADA`, `COMPLETADA`, `INASISTENCIA` | Persistido con `EnumType.STRING`. |
+| **`EstadoCobro`** (enum) | `PENDIENTE`, `ENVIADA`, `PAGADA` | Persistido con `EnumType.STRING` en `Factura`. |
 
 **Enums de dominio** (`entities/mascota/dominio_attr/`): `DominioEspecie` (`PERRO/GATO/OTRO`), `DominioSexo` (`MACHO/HEMBRA`) y `DominioEstado` (`ACTIVO/INACTIVO`, reutilizado para mascotas y veterinarios). Usan `@JsonValue` para serializar valores legibles («Perro», «Macho», «Activo») y `@JsonCreator` (`fromValor`) para convertir el texto entrante; valores desconocidos producen `ParametroInvalidoException` (400). En BD se guarda el nombre del enum.
 
@@ -269,6 +271,8 @@ Desde la ficha clínica se accede a **Asignar tratamiento** (bloqueado si la mas
 | `HorarioDisponibleDTO` | Horarios libres (`fechaHoraInicio`, `fechaHoraFin`). |
 | `ClasificacionMotivoCitaDTO` / `SolicitudClasificacionMotivoDTO` | Clasificación de motivo con OpenRouter y bandera `requiereSeleccionManual`. |
 | `HistorialTratamientoDTO` | `tratamiento` + `drogaNombre` + `clienteNombre` resueltos en servidor. |
+| `CuentaCobroDTO` / `ComprobantePagoDTO` / `CobroResumenDTO` | Portal del cliente, comprobante PDF e indicadores administrativos del cobro simulado. |
+| `FacturaDTO` / `FacturaResumenDTO` | Incluyen `estadoCobro`; el detalle también expone `referenciaPago` y `fechaPago`. |
 | `ResultadoTratamientoDTO` | Confirmación: tratamiento, mascota, droga, unidades descontadas y stock restante. |
 | `DashboardKpisDTO`, `DashboardTopTratamientoDTO`, `DashboardMedicamentoDTO` | Indicadores y rankings del panel administrativo. |
 | `DuenoDTO`, `VeterinarioDTO`, `AdministradorDTO` | Salida de usuarios (el DTO de veterinario omite contraseña y relaciones). |
@@ -276,7 +280,7 @@ Desde la ficha clínica se accede a **Asignar tratamiento** (bloqueado si la mas
 
 ### 5.3 Modelos del frontend
 
-`src/app/models/` contiene las interfaces TypeScript equivalentes (`Mascota`, `Dueno`, `Veterinario`, `Administrador`, `Tratamiento`, `Droga`, `Cita`, `MascotaCita`, `CrearCita`, `HorarioDisponible`, `TratamientoDetalle`, `ResultadoTratamientoDTO`, `ResultadoLogin`, modelos de dashboard) y los enums `Especie`, `Sexo`, `Estado` y `EstadoCita`, con sus arrays constantes (`ESPECIES`, `SEXOS`, `ESTADOS`) para los `<select>`.
+`src/app/models/` contiene las interfaces TypeScript equivalentes (`Mascota`, `Dueno`, `Veterinario`, `Administrador`, `Tratamiento`, `Droga`, `Cita`, `MascotaCita`, `CrearCita`, `HorarioDisponible`, `TratamientoDetalle`, `ResultadoTratamientoDTO`, `ResultadoLogin`, modelos de dashboard, `Factura`, `CuentaCobro`, `ComprobantePago`, `CobroResumen`) y los enums `Especie`, `Sexo`, `Estado`, `EstadoCita` y `EstadoCobro`, con sus arrays constantes (`ESPECIES`, `SEXOS`, `ESTADOS`) para los `<select>`.
 
 ---
 
@@ -306,6 +310,9 @@ Desde la ficha clínica se accede a **Asignar tratamiento** (bloqueado si la mas
 | Consultar su historial de citas, con estado y mascotas incluidas | `GET /cita/dueno/{duenoId}` |
 | Cancelar una cita propia confirmada (con al menos 24 h de antelación) | `PUT /cita/{id}/cancelar?duenoId=` (confirmación previa en la UI) |
 | Ver la ubicación de la sede en un mapa embebido y enlace «cómo llegar» | Componente `LocationComponent` en citas y landing (`config/ubicacion-vetopia.ts`) |
+| Consultar cuentas de cobro de sus mascotas, con estado y total | `/cliente/cuentas` → `GET /api/cliente/cuentas` |
+| Ver detalle de una cuenta, descargar factura y comprobante | `/cliente/cuentas/:facturaId` → `GET /api/cliente/cuentas/{id}` |
+| Pagar de forma simulada (sin cargo real) y descargar comprobante | `/cliente/pagos/simulado/:facturaId` → `POST /api/cliente/cuentas/{id}/pagar` |
 | Cerrar sesión | `HeaderClienteComponent.cerrarSesion()` → `AuthService.logout()` |
 
 ### 6.3 Veterinario (`rolGuard(['VETERINARIO'])`)
@@ -321,6 +328,7 @@ Desde la ficha clínica se accede a **Asignar tratamiento** (bloqueado si la mas
 | Consultar el historial de tratamientos de sus pacientes y alternar **Completado/Pendiente** | `/veterinario/mascotas/tratamientos` → `GET /tratamiento/veterinario/{id}/historial`, `PUT /tratamiento/{id}/estado?completado=` |
 | Consultar su **agenda semanal** (lunes a sábado), navegar entre semanas y marcar citas como **Completada** o **No asistió** | `/veterinario/citas` → `GET /cita/veterinario/{id}?desde=&hasta=`, `PUT /cita/{id}/estado?veterinarioId=&estado=` |
 | Acceder al perfil del dueño desde la ficha clínica | `/veterinario/clientes/detalle/:id` |
+| Dar de alta y facturar, ver estado del cobro y reenviar la cuenta por correo | Ficha clínica → `POST /api/mascotas/{id}/alta`, `POST /api/veterinario/facturas/{id}/reenviar-cuenta` |
 | Cerrar sesión | `HeaderVeterinarioComponent.navigateToLogin()` |
 
 ### 6.4 Administrador (`rolGuard(['ADMINISTRADOR'])`)
@@ -334,6 +342,9 @@ Desde la ficha clínica se accede a **Asignar tratamiento** (bloqueado si la mas
 | Listar y filtrar veterinarios por nombre o cédula | `/admin/veterinarios` → `GET /veterinario/all` |
 | Registrar veterinarios (con foto; crea usuario con rol `VETERINARIO`) | `/admin/registrar-veterinario` → `POST /veterinario` (exige autoridad `ADMIN`) |
 | Ver el detalle de un veterinario con su número de atenciones, cambiar su estado y eliminarlo | `/admin/detalles-veterinario/:id` → `GET /veterinario/{id}`, `GET /veterinario/{id}/atenciones/count`, `PUT /veterinario/{id}/estado`, `DELETE /veterinario/{id}` |
+| Ver indicadores de cobros y descargar el reporte mensual (PDF/Excel) | `/admin/dashboard` → `GET /api/admin/cobros/resumen`, `GET /api/reportes/cobros?mes=&anio=` |
+| Consultar la URL pública incluida en los correos de cuenta | `/admin/configuracion` → `GET /api/admin/configuracion/frontend-url` |
+| Reenviar una cuenta de cobro | `POST /api/admin/facturas/{id}/reenviar-cuenta` |
 | Cerrar sesión | `HeaderAdminComponent.navigateToLogin()` |
 
 ### 6.5 Inventario de endpoints REST (referencia)
@@ -349,8 +360,12 @@ Desde la ficha clínica se accede a **Asignar tratamiento** (bloqueado si la mas
 | `/administrador` | `GET /all`, `GET /{id}`, `POST /login`, `POST`, `PUT /{id}`, `DELETE /{id}` |
 | `/cita` | `POST /clasificar-motivo`, `GET /especialidades`, `GET /disponibilidad`, `POST`, `GET /dueno/{id}`, `GET /veterinario/{id}`, `GET /administracion`, `PUT /{id}/cancelar`, `PUT /{id}/cancelar-administrador`, `PUT /{id}/estado` |
 | `/dashboard` | `GET /kpis`, `GET /top-tratamientos`, `GET /medicamentos-ultimo-mes` |
+| `/api/cliente/cuentas` | `GET /`, `GET /{id}`, `POST /{id}/pagar`, `GET /{id}/comprobante` |
+| `/api/facturas` | `GET /{id}`, `GET /{id}/pdf` |
+| `/api/admin` | `GET/POST /configuracion/*`, `GET /cobros/resumen`, `POST /facturas/{id}/reenviar-cuenta` |
+| `/api/reportes` | `GET /historial/*`, `GET /ventas`, `GET /inventario`, `GET /cobros` |
 
-**Total: 65 endpoints REST** y **23 rutas Thymeleaf** legacy (`/`, `/login`, `/cliente/mascotas`, `/veterinario/mascotas`, `/veterinario/clientes`, `/admin`, etc.). Las rutas legacy mantienen la misma lógica de negocio a través de los mismos servicios.
+Los endpoints listados conviven con **23 rutas Thymeleaf** legacy (`/`, `/login`, `/cliente/mascotas`, `/veterinario/mascotas`, `/veterinario/clientes`, `/admin`, etc.). Las rutas legacy mantienen la misma lógica de negocio a través de los mismos servicios.
 
 ---
 
@@ -359,7 +374,7 @@ Desde la ficha clínica se accede a **Asignar tratamiento** (bloqueado si la mas
 | Tipo | Archivos | Cobertura |
 |---|---|---|
 | Unitarias (Mockito) | `CitaServiceMockTest`, `TratamientoServiceMockTest` | Asignación de veterinario con menor carga, duración por mascota, exclusión de domingos/almuerzo, fallback de clasificación, rechazo de mascota inactiva |
-| Integración (`@SpringBootTest`, perfil `test`) | `CitaServiceIntegrationTest`, `TratamientoServiceIntegrationTest` | Creación de citas y rechazo de solapamientos; asignación de tratamiento con descuento de stock; alternancia de estado |
+| Integración (`@SpringBootTest`, perfil `test`) | `CitaServiceIntegrationTest`, `TratamientoServiceIntegrationTest`, `Fase2FacturacionIntegrationTest`, `CobroSimuladoIntegrationTest` | Creación de citas y rechazo de solapamientos; asignación de tratamiento con descuento de stock; facturación y PDF; propiedad del cliente, pago simulado idempotente y reporte de cobros |
 | Repositorio (`@DataJpaTest`) | `TratamientoRepositoryTest`, `DuenoRepositoryTest` | Consultas de ventas/ganancias y agrupaciones; CRUD de dueños y borrado en cascada |
 | Controlador (MockMvc) | `VeterinarioControllerTest` | Listar, buscar, alta, actualización, baja y conteo de activos |
 | E2E (Selenium) | `RegistrarClienteTest`, `NuevoMedicamentoTest`, `CitasClienteE2ETest` | Flujo completo login → alta de cliente y mascota → portal del cliente; asignación de medicamento con verificación de KPIs; reserva de cita con fallback manual y enlace a Maps |

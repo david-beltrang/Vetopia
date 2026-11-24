@@ -13,6 +13,9 @@ Este documento describe los puntos de entrada de la interfaz Angular y dónde se
 │       ├── app-historial-mascota                         │
 │       ├── app-boton-exportar (PDF / Excel)  ← NUEVO     │
 │       └── app-facturas-mascota                          │
+│   └── /cliente/cuentas                                  │  rol CLIENTE
+│       ├── /cliente/cuentas/:facturaId                   │
+│       └── /cliente/pagos/simulado/:facturaId            │  sin cargo real
 ├── /veterinario/mascotas?veterinarioId=…                 │  rol VETERINARIO
 │   └── /veterinario/mascotas/ficha?id=…&veterinarioId=…  │
 │       ├── app-estado-paciente / app-datos-mascota       │
@@ -37,6 +40,10 @@ Este documento describe los puntos de entrada de la interfaz Angular y dónde se
 | Ficha clínica (veterinario) | `app-boton-exportar` | `GET /api/reportes/mascotas/{id}/historial` | Cualquier personal autenticado |
 | Dashboard (admin) | `app-panel-reportes` → ventas | `GET /api/reportes/ventas?mes=&anio=` | Solo `ADMIN` |
 | Dashboard (admin) | `app-panel-reportes` → inventario | `GET /api/reportes/inventario` | Solo `ADMIN` |
+| Dashboard (admin) | `app-panel-reportes` → cobros | `GET /api/reportes/cobros?mes=&anio=` | Solo `ADMIN` |
+| Mis cuentas (cliente) | `ListarCuentasClienteComponent` | `GET /api/cliente/cuentas` | El backend filtra por dueño del JWT |
+| Detalle de cuenta (cliente) | `DetalleCuentaClienteComponent` | `GET /api/cliente/cuentas/{id}` | El backend valida propiedad de la mascota |
+| Pasarela simulada | `PagoSimuladoComponent` | `POST /api/cliente/cuentas/{id}/pagar` | Sin tarjeta, sin cargo, idempotente |
 
 > Los errores de acceso se muestran en un aviso rojo dentro de la misma tarjeta; el archivo se descarga con `Content-Disposition` del servidor.
 
@@ -44,7 +51,7 @@ Este documento describe los puntos de entrada de la interfaz Angular y dónde se
 
 ```text
 +--------------------------------------------------------------+
-| Portal Cliente      Mascotas   Citas              Cerrar sesión|
+| Portal Cliente   Mascotas   Citas   Cuentas       Cerrar sesión|
 +--------------------------------------------------------------+
 |  [Foto]  Firulais · Perro · 5 años                            |
 |  Datos de la mascota ...                                      |
@@ -55,6 +62,7 @@ Este documento describe los puntos de entrada de la interfaz Angular y dónde se
 |  Historial de la mascota:  [ PDF ]  [ Excel ]   ← NUEVO        |
 +--------------------------------------------------------------+
 |  Facturas: Nro. 12 · 22/11/2026 · $120.000 · [Descargar]      |
+|  Cuentas: Nro. 12 · Pendiente · [Ver cuenta]                  |
 +--------------------------------------------------------------+
 ```
 
@@ -93,6 +101,8 @@ Este documento describe los puntos de entrada de la interfaz Angular y dónde se
 |  | Mes [Noviembre v] Año [v] | | Bajo umbral primero        |   |
 |  | Ventas: [PDF] [Excel]     | | Inventario: [PDF] [Excel]  |   |
 |  +---------------------------+ +---------------------------+   |
+|  | Cobros: pendientes/enviadas/pagadas · [PDF] [Excel]    |   |
+|  +--------------------------------------------------------+   |
 +--------------------------------------------------------------+
 |  Tratamientos por medicamento | Top tratamientos              |
 +--------------------------------------------------------------+
@@ -100,5 +110,5 @@ Este documento describe los puntos de entrada de la interfaz Angular y dónde se
 
 ## Notas de integración posterior
 
-- La Fase 3 (correo) se entregó en `feature/notificaciones-email`; al integrarla, el `Clock` de reportes (`relojReportes`) convive con `relojAplicacion` sin ambigüedad.
+- El correo de cuenta de cobro ya está integrado en esta rama mediante `CuentaCobroMailListener`; usa `app.frontend.url` y no depende de `feature/notificaciones-email`.
 - Tras fusionar ambas ramas, repetir `mvn clean test` con `SPRING_PROFILES_ACTIVE=test` y `npm run build`; las pruebas E2E siguen excluidas.

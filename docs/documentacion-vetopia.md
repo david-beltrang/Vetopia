@@ -1122,6 +1122,37 @@ TratamientoRestController.actualizarEstado(@PathVariable Long id, @RequestParam 
 
 ---
 
+## 15. Cuenta de cobro y pago simulado
+
+Este flujo reutiliza la entidad `Factura`; **no** existe una segunda entidad "cuenta de cobro". La cuenta es la vista del cliente sobre su factura.
+
+### 15.1 Recorrido
+
+1. El veterinario pulsa **Dar de alta y facturar** (`FacturacionServiceImpl.darDeAltaYFacturar`). La factura nace con `estadoCobro = PENDIENTE` y se publica `MascotaDadaDeAltaEvent`.
+2. `CuentaCobroMailListener` envía el correo con `${app.frontend.url}/cliente/cuentas/{facturaId}` y llama a `CobroService.registrarEnvio` → `ENVIADA`. Si SMTP falla, solo se registra el error en logs; la factura ya quedó persistida y se puede reenviar desde la ficha clínica.
+3. El cliente inicia sesión (rol `CLIENTE` en Angular, autoridad `DUENO` en el JWT) y entra a `/cliente/cuentas`. Cada endpoint de `/api/cliente/**` valida propiedad con `AccesoMascotaService`.
+4. En `/cliente/pagos/simulado/:facturaId` se muestra el aviso **"No se realizará ningún cargo"**. Al confirmar, el backend valida propiedad, estado y `total > 0`, ejecuta una actualización condicional (`WHERE estadoCobro <> PAGADA`) y publica `PagoConfirmadoEvent`.
+5. El comprobante PDF se genera en `ComprobantePdfGenerator` y se descarga desde `/api/cliente/cuentas/{id}/comprobante`. El correo de confirmación usa la misma referencia.
+
+### 15.2 Idempotencia
+
+`ProveedorPagoSimulado` genera una referencia `SIM-{facturaId}-{UUID corto}` **en el servidor**. Si dos peticiones intentan pagar la misma factura, la consulta `marcarPagada` devuelve 0 filas en la segunda y se responde con el comprobante ya guardado: no se cambia la referencia, no se publica otro evento y no se duplica ningún importe. `@Version` en `Factura` es una segunda barrera de concurrencia.
+
+### 15.3 Archivos nuevos y modificados
+
+| Capa | Archivos |
+|---|---|
+| Dominio | `entities/EstadoCobro.java`, `entities/Factura.java` (+ campos de cobro) |
+| DTO / eventos | `dto/cobro/*`, `event/CuentaCobroEnviadaEvent.java`, `event/PagoConfirmadoEvent.java` |
+| Servicio | `service/cobro/CobroService.java`, `CobroServiceImpl.java`, `ProveedorPago.java`, `ProveedorPagoSimulado.java` |
+| REST | `rest/CobroRestController.java`, `rest/CuentaCobroAdminRestController.java` |
+| Notificación / PDF | `notificacion/CuentaCobroMailListener.java`, `pdf/ComprobantePdfGenerator.java` |
+| Reportes | `reportes/service/CobrosReporteBuilder.java`, `GET /api/reportes/cobros` |
+| Frontend | `models/cobro.model.ts`, `service/cobro.service.ts`, `pages/cliente/cuentas/*`, `pages/cliente/pagos/*` |
+| Configuración | `app.frontend.url`, `app.correo.enabled`, `spring.mail.*`, `CORREO_ENABLED=false` en pruebas |
+
+> Un pago simulado **nunca** solicita tarjeta, nunca llama a un proveedor externo y nunca mueve dinero. Es una demostración gratuita del flujo de cobro.
+
 ## Glosario
 
 | Término | Definición operativa |

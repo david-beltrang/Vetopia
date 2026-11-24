@@ -63,7 +63,26 @@ Endpoints:
 
 > **Limitación conocida:** desactivar una mascota desde el botón genérico de estado de la ficha clínica (AC24) **no** genera factura. El cobro solo ocurre con el flujo "Dar de alta y facturar". Los tratamientos sin facturar de esa mascota se cobrarán en el siguiente alta.
 
-La generación del PDF usa OpenPDF con el logo institucional incluido en `src/main/resources/static/images/`. Las facturas publican el evento `MascotaDadaDeAltaEvent`; el envío de correos se implementó en la Fase 3 sobre la rama `feature/notificaciones-email` y debe integrarse antes de pasar a producción.
+La generación del PDF usa OpenPDF con el logo institucional incluido en `src/main/resources/static/images/`.
+
+### Cuenta de cobro y pago simulado (sin costo)
+
+Al dar de alta, la factura queda en estado `PENDIENTE` y se publica `MascotaDadaDeAltaEvent`. Un listener envía al correo del dueño la cuenta de cobro con un enlace a `/cliente/cuentas/{facturaId}` y registra `ENVIADA`. El envío está envuelto en `try/catch`: si SMTP falla, la factura ya existe y el veterinario/admin puede reenviarla. El link exige login; el backend valida la propiedad de la mascota en cada endpoint.
+
+El pago es **100 % simulado**: no hay pasarela externa, credenciales, webhooks, comisiones ni movimientos de dinero. El botón del portal llama al backend, que valida propiedad/estado/total, guarda `PAGADA`, `fechaPago`, `referenciaPago` y `valorPagado`, y publica `PagoConfirmadoEvent`. Repetir el pago devuelve el mismo comprobante. El comprobante PDF se descarga desde `/api/cliente/cuentas/{id}/comprobante` y el correo de confirmación usa la misma referencia.
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| `GET` | `/api/cliente/cuentas` | `DUENO` | Cuentas de cobro del cliente autenticado |
+| `GET` | `/api/cliente/cuentas/{id}` | `DUENO` | Detalle validando propiedad de la mascota |
+| `POST` | `/api/cliente/cuentas/{id}/pagar` | `DUENO` | Confirma el pago simulado (idempotente) |
+| `GET` | `/api/cliente/cuentas/{id}/comprobante` | `DUENO` | Descarga el comprobante PDF |
+| `POST` | `/api/veterinario/facturas/{id}/reenviar-cuenta` | `VETERINARIO` | Reenvía la cuenta por correo |
+| `POST` | `/api/admin/facturas/{id}/reenviar-cuenta` | `ADMIN` | Reenvía la cuenta por correo |
+| `GET` | `/api/admin/cobros/resumen` | `ADMIN` | Pendientes, enviadas, pagadas y total por cobrar |
+| `GET` | `/api/reportes/cobros?mes=&anio=&formato=pdf\|xlsx` | `ADMIN` | Reporte mensual de cobros |
+
+El correo usa `app.frontend.url` (configurable con `FRONTEND_URL`). Para desarrollo con Mailtrap, configura `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME` y `MAIL_PASSWORD`; con `CORREO_ENABLED=false` la facturación sigue funcionando sin SMTP.
 
 ## Reportes PDF y Excel (Fase 4)
 
@@ -80,6 +99,17 @@ El parámetro `formato` admite `pdf`, `xlsx` y `excel` (sin distinción de mayú
 La interfaz reutiliza `descargarArchivo` y agrega el componente `app-boton-exportar` en la ficha clínica del veterinario y en el detalle de mascota del cliente. El dashboard administrativo incluye `app-panel-reportes` con selector de mes/año para ventas y descarga de inventario. Los errores llegan como `Blob` y se convierten a mensaje legible antes de mostrarse.
 
 > **Limitación conocida:** la ganancia de ventas usa el `precioCompra` **actual** de la droga, porque el tratamiento solo congela `precioVenta`. Si el costo de compra cambia después de aplicar un tratamiento, la ganancia histórica del reporte puede diferir de la real de ese momento. Dashboard y reporte comparten `EstadisticasVentasService`, por lo que ambos muestran el mismo valor.
+
+### Checklist manual del cobro simulado
+
+1. Login veterinario → ficha clínica → **Dar de alta y facturar**.
+2. Revisar el correo (Mailtrap en desarrollo) con el enlace `Mis cuentas`.
+3. Login cliente → **Cuentas** → detalle de la factura.
+4. **Pagar (simulado)** → confirmar → ver referencia y descargar comprobante.
+5. Volver a la ficha clínica: el badge debe decir **Pagada**.
+6. Reintentar el pago: debe devolver la misma referencia y no duplicar cargos.
+7. Intentar abrir la cuenta de otro dueño: el backend debe bloquearlo.
+8. Admin → Reportes → **Cobros** con los filtros Mes/Año.
 
 Fuentes de los diagramas: `docs/diagrams/script-class-diagram.txt`, `docs/diagrams/script-entidad-relacion.mmd` y `docs/diagrams/flujo-reportes.mmd`. Mapa de navegación y mockups: `docs/mapa-navegacion.md`.
 
