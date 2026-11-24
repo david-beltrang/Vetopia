@@ -1,0 +1,81 @@
+<div class="tema-portal flex min-h-screen flex-col bg-background text-on-background font-body-md">
+  <app-header-cliente [duenoId]="duenoId" seccionActiva="cuentas"></app-header-cliente>
+
+  <main class="flex-grow w-full max-w-container-max mx-auto px-gutter py-stack-lg">
+    <div class="mb-stack-lg">
+      <a class="inline-flex items-center gap-2 font-button text-button uppercase text-on-surface-variant hover:text-primary cursor-pointer"
+         (click)="volver()">
+        <span class="material-symbols-outlined">arrow_back</span>
+        Volver a la cuenta
+      </a>
+    </div>
+
+    @if (cargando) {
+      <p class="py-10 text-center font-body-md text-on-surface-variant">Preparando la pasarela...</p>
+    } @else {
+      <section class="mx-auto max-w-2xl bg-surface-container-lowest rounded-xl border border-surface-container-highest shadow-sm p-stack-lg">
+        <div class="rounded-xl border border-amber-200 bg-amber-50 px-5 py-4">
+          <p class="font-headline-sm text-headline-sm text-amber-900">Pasarela de pago simulada</p>
+          <p class="mt-1 font-body-md text-body-md text-amber-800">
+            No se realizará ningún cargo. No se solicitan datos de tarjeta ni se conecta con ningún proveedor de pago.
+          </p>
+        </div>
+
+        @if (mensajeError) {
+          <p class="mt-4 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-700" role="alert">{{ mensajeError }}</p>
+        }
+
+        @if (cuenta; as datos) {
+          <div class="mt-6 space-y-2 rounded-xl bg-surface-container-low p-5">
+            <p class="flex justify-between font-body-md"><span>Factura</span><strong>Nro. {{ datos.facturaId }}</strong></p>
+            <p class="flex justify-between font-body-md"><span>Mascota</span><strong>{{ datos.mascotaNombre }}</strong></p>
+            <p class="flex justify-between border-t border-outline-variant pt-2 font-headline-sm text-headline-sm">
+              <span>Total a pagar</span><span>{{ datos.total | currency: 'COP' : 'symbol' : '1.0-0' }}</span>
+            </p>
+          </div>
+        }
+
+        @if (comprobante; as recibo) {
+          <div class="mt-6 rounded-xl border border-[#b7e8d7] bg-[#e8faf2] p-5">
+            <p class="font-headline-sm text-headline-sm text-[#006c52]">Pago simulado confirmado</p>
+            <p class="mt-2 break-all font-body-md text-on-surface">Referencia: {{ recibo.referenciaPago }}</p>
+            <p class="font-body-md text-on-surface-variant">
+              Fecha: {{ recibo.fechaPago | date: 'dd/MM/yyyy HH:mm' }}
+            </p>
+            <p class="mt-2 font-body-md text-on-surface-variant">{{ recibo.mensaje }}</p>
+            <button type="button"
+              class="mt-4 inline-flex items-center gap-2 rounded-full border border-[#006c52] px-5 py-2 font-button text-button uppercase text-[#006c52] hover:bg-[#d4f3e6]"
+              (click)="descargarComprobante()">
+              <span class="material-symbols-outlined text-base">download</span>
+              Descargar comprobante
+            </button>
+          </div>
+        } @else if (cuenta?.estadoCobro === 'PAGADA') {
+          <div class="mt-6 rounded-xl border border-[#b7e8d7] bg-[#e8faf2] p-5">
+            <p class="font-headline-sm text-headline-sm text-[#006c52]">Esta factura ya fue pagada</p>
+            <p class="mt-2 break-all font-body-md text-on-surface">Referencia: {{ cuenta?.referenciaPago }}</p>
+            <button type="button"
+              class="mt-4 inline-flex items-center gap-2 rounded-full border border-[#006c52] px-5 py-2 font-button text-button uppercase text-[#006c52] hover:bg-[#d4f3e6]"
+              (click)="descargarComprobante()">
+              <span class="material-symbols-outlined text-base">download</span>
+              Descargar comprobante
+            </button>
+          </div>
+        } @else if (cuenta?.puedePagar) {
+          <button type="button"
+            class="mt-6 w-full rounded-full bg-[#006c52] px-6 py-4 font-button text-button uppercase text-white hover:bg-[#00523e] disabled:cursor-not-allowed disabled:opacity-50"
+            [disabled]="procesando"
+            (click)="confirmarPago()">
+            {{ procesando ? 'Confirmando...' : 'Confirmar pago simulado' }}
+          </button>
+        } @else if (cuenta) {
+          <p class="mt-6 rounded-full bg-surface-container-low px-6 py-3 text-center font-body-md text-on-surface-variant">
+            Esta factura no tiene cargo pendiente.
+          </p>
+        }
+      </section>
+    }
+  </main>
+
+  <app-footer-portal></app-footer-portal>
+</div>

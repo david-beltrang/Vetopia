@@ -2,6 +2,7 @@ import { Component, EventEmitter, Input, OnInit, Output, inject } from '@angular
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Cuenta, Factura } from '../../../../models/facturacion.model';
 import { FacturacionService } from '../../../../service/facturacion.service';
+import { CobroService } from '../../../../service/cobro.service';
 
 /** Cuenta en tiempo real y flujo de alta facturada de una mascota hospitalizada. */
 @Component({
@@ -16,6 +17,7 @@ export class CuentaMascotaComponent implements OnInit {
   @Output() altaEmitida = new EventEmitter<Factura>();
 
   private facturacionService = inject(FacturacionService);
+  private cobroService = inject(CobroService);
 
   cuenta?: Cuenta;
   factura?: Factura;
@@ -23,7 +25,9 @@ export class CuentaMascotaComponent implements OnInit {
   error = false;
   confirmando = false;
   procesando = false;
+  reenviando = false;
   mensajeError = '';
+  mensajeExito = '';
 
   /** Carga la cuenta al entrar a la ficha clínica. */
   ngOnInit(): void {
@@ -68,6 +72,26 @@ export class CuentaMascotaComponent implements OnInit {
   descargarPdf(facturaId: number): void {
     this.facturacionService.descargarPdf(facturaId).subscribe({
       error: () => { this.mensajeError = 'No se pudo descargar el PDF de la factura.'; }
+    });
+  }
+
+  /** Reenvía la cuenta de cobro al correo del dueño. */
+  reenviarCuenta(): void {
+    if (!this.factura || this.reenviando) {
+      return;
+    }
+    this.reenviando = true;
+    this.mensajeError = '';
+    this.mensajeExito = '';
+    this.cobroService.reenviarCuenta(this.factura.id).subscribe({
+      next: ({ mensaje }) => {
+        this.reenviando = false;
+        this.mensajeExito = mensaje;
+      },
+      error: () => {
+        this.reenviando = false;
+        this.mensajeError = 'No se pudo reenviar la cuenta de cobro.';
+      }
     });
   }
 

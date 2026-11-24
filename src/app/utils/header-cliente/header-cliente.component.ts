@@ -8,7 +8,7 @@ import { AuthService } from '../../service/auth.service';
 })
 export class HeaderClienteComponent {
   duenoId = input(0);
-  seccionActiva = input<'mascotas' | 'citas'>('mascotas');
+  seccionActiva = input<'mascotas' | 'citas' | 'cuentas'>('mascotas');
   private router = inject(Router);
   private auth   = inject(AuthService);
 
@@ -22,6 +22,10 @@ export class HeaderClienteComponent {
 
   irCitas(): void {
     this.router.navigate(['/cliente/citas'], { queryParams: { duenoId: this.duenoId() } });
+  }
+
+  irCuentas(): void {
+    this.router.navigate(['/cliente/cuentas']);
   }
 
   cerrarSesion(): void {

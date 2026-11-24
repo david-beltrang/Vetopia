@@ -33,6 +33,16 @@ export class ReportesService {
     return this.descargar('/ventas', parametros, `ventas.${formato}`);
   }
 
+  /** Descarga los cobros del mes indicado. */
+  descargarCobros(periodo?: PeriodoReporte, formato: FormatoReporte = 'pdf'): Observable<void> {
+    const parametros: Record<string, string | number> = { formato };
+    if (periodo) {
+      parametros['mes'] = periodo.mes;
+      parametros['anio'] = periodo.anio;
+    }
+    return this.descargar('/cobros', parametros, `cobros.${formato}`);
+  }
+
   /** Descarga el inventario actual ordenado por nivel de alerta. */
   descargarInventario(formato: FormatoReporte = 'pdf'): Observable<void> {
     return this.descargar('/inventario', { formato }, `inventario.${formato}`);

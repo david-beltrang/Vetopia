@@ -21,6 +21,9 @@ import { DetallesVeterinarioComponent } from './pages/detalles-veterinario/detal
 import { ListarVeterinariosComponent } from './pages/listar-veterinarios/listar-veterinarios.component';
 import { RegistrarVeterinarioComponent } from './pages/registrar-veterinario/registrar-veterinario.component';
 import { CitasClienteComponent } from './pages/citas-cliente/citas-cliente.component';
+import { ListarCuentasClienteComponent } from './pages/cliente/cuentas/listar-cuentas-cliente.component';
+import { DetalleCuentaClienteComponent } from './pages/cliente/cuentas/detalle-cuenta-cliente.component';
+import { PagoSimuladoComponent } from './pages/cliente/pagos/pago-simulado.component';
 import { CitasVeterinarioComponent } from './pages/citas-veterinario/citas-veterinario.component';
 import { CitasAdminComponent } from './pages/citas-admin/citas-admin.component';
 import { authGuard } from './guards/auth.guard';
@@ -150,6 +153,22 @@ export const routes: Routes = [
     path: 'cliente/citas',
     component: CitasClienteComponent,
     pathMatch: 'full',
+    canActivate: [authGuard, rolGuard(['CLIENTE'])]
+  },
+  {
+    path: 'cliente/cuentas',
+    component: ListarCuentasClienteComponent,
+    pathMatch: 'full',
+    canActivate: [authGuard, rolGuard(['CLIENTE'])]
+  },
+  {
+    path: 'cliente/cuentas/:facturaId',
+    component: DetalleCuentaClienteComponent,
+    canActivate: [authGuard, rolGuard(['CLIENTE'])]
+  },
+  {
+    path: 'cliente/pagos/simulado/:facturaId',
+    component: PagoSimuladoComponent,
     canActivate: [authGuard, rolGuard(['CLIENTE'])]
   },
 

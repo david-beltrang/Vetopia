@@ -1,3 +1,5 @@
+import { EstadoCobro } from './cobro.model';
+
 /** Datos que viajan entre el frontend y los endpoints de facturación. */
 
 /** Tarifa diaria de hospitalización en pesos colombianos enteros. */
@@ -32,6 +34,7 @@ export interface FacturaResumen {
   fechaEmision: string;
   diasEstadia: number;
   total: number;
+  estadoCobro: EstadoCobro;
 }
 
 /** Detalle completo de una factura emitida. */
@@ -50,4 +53,7 @@ export interface Factura {
   subtotalTratamientos: number;
   total: number;
   tratamientos: TratamientoFacturable[];
+  estadoCobro: EstadoCobro;
+  referenciaPago: string | null;
+  fechaPago: string | null;
 }

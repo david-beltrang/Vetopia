@@ -45,6 +45,11 @@ export class FacturacionService {
     return this.http.get<Tarifa>(`${this.url}/admin/configuracion/tarifa`, { responseType: 'json' });
   }
 
+  /** URL pública incluida en los correos de cuenta de cobro. */
+  obtenerUrlFrontend(): Observable<{ url: string }> {
+    return this.http.get<{ url: string }>(`${this.url}/admin/configuracion/frontend-url`);
+  }
+
   /** Actualiza la tarifa diaria de la clínica. */
   actualizarTarifa(tarifaDiaria: number): Observable<Tarifa> {
     return this.http.put<Tarifa>(`${this.url}/admin/configuracion/tarifa`, { tarifaDiaria }, { responseType: 'json' });
