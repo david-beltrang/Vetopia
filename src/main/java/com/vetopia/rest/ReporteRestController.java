@@ -56,6 +56,18 @@ public class ReporteRestController {
         return responder(reporteService.generarVentas(mes, anio, FormatoReporte.desdeTexto(formato)));
     }
 
+    /** Cobros del mes, con el mismo periodo que el reporte de ventas. */
+    @Operation(summary = "Descarga el reporte de cobros de un mes en PDF o XLSX")
+    @GetMapping("/cobros")
+    public ResponseEntity<byte[]> descargarCobros(
+            @RequestParam(required = false) @Min(value = 1, message = "El mes debe estar entre 1 y 12.")
+            @Max(value = 12, message = "El mes debe estar entre 1 y 12.") Integer mes,
+            @RequestParam(required = false) @Min(value = 2000, message = "El año debe ser mayor o igual a 2000.")
+            Integer anio,
+            @RequestParam(defaultValue = "pdf") String formato) {
+        return responder(reporteService.generarCobros(mes, anio, FormatoReporte.desdeTexto(formato)));
+    }
+
     /** Inventario actual, con los medicamentos bajo umbral al inicio. */
     @Operation(summary = "Descarga el inventario actual en PDF o XLSX")
     @GetMapping("/inventario")

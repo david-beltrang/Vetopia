@@ -14,6 +14,7 @@ import com.vetopia.dto.facturacion.FacturaDTO;
 import com.vetopia.dto.facturacion.FacturaResumenDTO;
 import com.vetopia.dto.facturacion.TratamientoFacturableDTO;
 import com.vetopia.entities.Dueno;
+import com.vetopia.entities.EstadoCobro;
 import com.vetopia.entities.Factura;
 import com.vetopia.entities.Tratamiento;
 import com.vetopia.entities.mascota.Mascota;
@@ -100,7 +101,8 @@ public class FacturacionServiceImpl implements FacturacionService {
                         factura.getId(),
                         factura.getFechaEmision(),
                         factura.getDiasEstadia(),
-                        factura.getTotal()))
+                        factura.getTotal(),
+                        factura.getEstadoCobro()))
                 .toList();
     }
 
@@ -149,6 +151,7 @@ public class FacturacionServiceImpl implements FacturacionService {
                 .subtotalEstadia(cuenta.getSubtotalEstadia())
                 .subtotalTratamientos(cuenta.getSubtotalTratamientos())
                 .total(cuenta.getTotal())
+                .estadoCobro(EstadoCobro.PENDIENTE)
                 .build();
     }
 
@@ -170,7 +173,10 @@ public class FacturacionServiceImpl implements FacturacionService {
                 factura.getSubtotalEstadia(),
                 factura.getSubtotalTratamientos(),
                 factura.getTotal(),
-                tratamientos.stream().map(this::mapearTratamiento).toList());
+                tratamientos.stream().map(this::mapearTratamiento).toList(),
+                factura.getEstadoCobro(),
+                factura.getReferenciaPago(),
+                factura.getFechaPago());
     }
 
     /** Proyecta un tratamiento al detalle mostrado en cuenta, factura y PDF. */

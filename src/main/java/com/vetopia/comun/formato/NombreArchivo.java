@@ -27,6 +27,10 @@ public final class NombreArchivo {
         return "inventario_" + generado.format(FECHA) + "." + extension;
     }
 
+    public static String cobros(int anio, int mes, String extension) {
+        return String.format("cobros_%d-%02d.%s", anio, mes, extension);
+    }
+
     /** Fecha en la zona configurada; acepta el reloj inyectable de la aplicación. */
     public static LocalDate hoy(java.time.Clock reloj, String zonaHoraria) {
         return ZonedDateTime.now(reloj.withZone(ZoneId.of(zonaHoraria))).toLocalDate();

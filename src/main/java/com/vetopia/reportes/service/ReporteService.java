@@ -32,6 +32,9 @@ public class ReporteService {
     private InventarioReporteBuilder inventarioBuilder;
 
     @Autowired
+    private CobrosReporteBuilder cobrosBuilder;
+
+    @Autowired
     private GeneradorReporteFactory generadorFactory;
 
     @Autowired
@@ -75,6 +78,26 @@ public class ReporteService {
         ReporteTabular reporte = ventasBuilder.construir(mesEfectivo, anioEfectivo);
         return generar(reporte, formato,
                 NombreArchivo.ventas(anioEfectivo, mesEfectivo, formato.extension()));
+    }
+
+    /** Cobros del mes: mismos filtros Mes/Año que el reporte de ventas. */
+    public ArchivoGenerado generarCobros(Integer mes, Integer anio, FormatoReporte formato) {
+        accesoAdministradorService.verificarAdmin();
+        YearMonth actual = YearMonth.now(reloj.withZone(java.time.ZoneId.of(zonaHoraria)));
+        int mesEfectivo = mes == null ? actual.getMonthValue() : mes;
+        int anioEfectivo = anio == null ? actual.getYear() : anio;
+        if (mesEfectivo < 1 || mesEfectivo > 12) {
+            throw new ParametroInvalidoException("El mes debe estar entre 1 y 12.");
+        }
+        if (anioEfectivo < 2000) {
+            throw new ParametroInvalidoException("El año debe ser mayor o igual a 2000.");
+        }
+        if (YearMonth.of(anioEfectivo, mesEfectivo).isAfter(actual)) {
+            throw new ParametroInvalidoException("No se puede consultar un mes futuro.");
+        }
+        ReporteTabular reporte = cobrosBuilder.construir(mesEfectivo, anioEfectivo);
+        return generar(reporte, formato,
+                NombreArchivo.cobros(anioEfectivo, mesEfectivo, formato.extension()));
     }
 
     /** Inventario actual de medicamentos. */

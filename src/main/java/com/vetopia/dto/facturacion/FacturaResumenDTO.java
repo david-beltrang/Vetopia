@@ -2,6 +2,8 @@ package com.vetopia.dto.facturacion;
 
 import java.time.LocalDate;
 
+import com.vetopia.entities.EstadoCobro;
+
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
@@ -18,4 +20,6 @@ public class FacturaResumenDTO {
     private final int diasEstadia;
     /** Total facturado en COP. */
     private final Long total;
+    /** Estado del cobro hacia el cliente. */
+    private final EstadoCobro estadoCobro;
 }

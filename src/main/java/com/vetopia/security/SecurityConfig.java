@@ -48,6 +48,10 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/veterinario").access(conTokenYRol("ADMIN"))
                 // Los endpoints nuevos de administración exigen JWT y autoridad ADMIN.
                 .requestMatchers("/api/admin/**").access(conTokenYRol("ADMIN"))
+                // El portal del cliente solo expone cuentas de cobro al rol DUENO.
+                .requestMatchers("/api/cliente/**").access(conTokenYRol("DUENO"))
+                // El reenvío de cuentas es una operación del personal veterinario.
+                .requestMatchers(HttpMethod.POST, "/api/veterinario/**").access(conTokenYRol("VETERINARIO"))
                 // La cuenta y el alta son operaciones del personal veterinario.
                 .requestMatchers(HttpMethod.GET, "/api/mascotas/*/cuenta").access(conTokenYRol("VETERINARIO"))
                 .requestMatchers(HttpMethod.POST, "/api/mascotas/*/alta").access(conTokenYRol("VETERINARIO"))
@@ -60,6 +64,8 @@ public class SecurityConfig {
                 .requestMatchers("/api/reportes/mascotas/*/historial").authenticated()
                 .requestMatchers("/api/reportes/ventas/**").access(conTokenYRol("ADMIN"))
                 .requestMatchers("/api/reportes/inventario/**").access(conTokenYRol("ADMIN"))
+                .requestMatchers("/api/reportes/cobros").access(conTokenYRol("ADMIN"))
+                .requestMatchers("/api/reportes/cobros/**").access(conTokenYRol("ADMIN"))
                 .requestMatchers("/mascota/**").authenticated()
                 .anyRequest().permitAll()
             )

@@ -27,6 +27,7 @@ import com.vetopia.entities.ConfiguracionClinica;
 import com.vetopia.entities.Droga;
 import com.vetopia.entities.Dueno;
 import com.vetopia.entities.EstadoCita;
+import com.vetopia.entities.EstadoCobro;
 import com.vetopia.entities.Factura;
 import com.vetopia.entities.Role;
 import com.vetopia.entities.Tratamiento;
@@ -420,6 +421,10 @@ public class DataLoaderTest implements CommandLineRunner {
                 .sum();
         int diasEstadia = 1 + (indice % 5);
         long subtotalEstadia = diasEstadia * tarifaDiaria;
+        long total = subtotalEstadia + subtotalTratamientos;
+        EstadoCobro estadoCobro = EstadoCobro.values()[indice % EstadoCobro.values().length];
+        boolean pagada = estadoCobro == EstadoCobro.PAGADA;
+        boolean enviada = estadoCobro != EstadoCobro.PENDIENTE;
         Factura factura = facturaRepository.save(Factura.builder()
                 .mascota(mascota)
                 .fechaEmision(periodo.atDay(Math.min(15, ultimoDiaDelPeriodo(periodo, hoy))))
@@ -427,7 +432,13 @@ public class DataLoaderTest implements CommandLineRunner {
                 .tarifaDiaria(tarifaDiaria)
                 .subtotalEstadia(subtotalEstadia)
                 .subtotalTratamientos(subtotalTratamientos)
-                .total(subtotalEstadia + subtotalTratamientos)
+                .total(total)
+                .estadoCobro(estadoCobro)
+                .fechaEnvioCuenta(enviada ? periodo.atDay(15).atStartOfDay() : null)
+                .intentosEnvio(enviada ? 1 : 0)
+                .fechaPago(pagada ? periodo.atDay(16).atStartOfDay() : null)
+                .referenciaPago(pagada ? "SIM-DEMO-" + periodo.toString().replace("-", "") + "-" + indice : null)
+                .valorPagado(pagada ? total : null)
                 .build());
         for (Tratamiento tratamiento : facturables) {
             tratamiento.setFactura(factura);

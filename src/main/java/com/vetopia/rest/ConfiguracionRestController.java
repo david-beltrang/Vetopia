@@ -1,6 +1,9 @@
 package com.vetopia.rest;
 
+import java.util.Map;
+
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -24,6 +27,16 @@ public class ConfiguracionRestController {
 
     @Autowired
     private ConfiguracionService configuracionService;
+
+    @Value("${app.frontend.url:http://localhost:4200}")
+    private String urlFrontend;
+
+    /** URL pública usada en los correos de cuenta de cobro. */
+    @Operation(summary = "Consulta la URL del portal incluida en los correos")
+    @GetMapping("/frontend-url")
+    public Map<String, String> obtenerUrlFrontend() {
+        return Map.of("url", urlFrontend);
+    }
 
     /** Consulta la tarifa diaria vigente. */
     // TODO(Feature 13): restringir a ROL_ADMIN

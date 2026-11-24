@@ -1,7 +1,10 @@
 package com.vetopia.dto.facturacion;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
+
+import com.vetopia.entities.EstadoCobro;
 
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -39,4 +42,10 @@ public class FacturaDTO {
     private final Long total;
     /** Tratamientos cobrados en esta factura. */
     private final List<TratamientoFacturableDTO> tratamientos;
+    /** Estado del cobro hacia el cliente. */
+    private final EstadoCobro estadoCobro;
+    /** Referencia del pago simulado, cuando ya fue confirmado. */
+    private final String referenciaPago;
+    /** Fecha de confirmación del pago simulado. */
+    private final LocalDateTime fechaPago;
 }
