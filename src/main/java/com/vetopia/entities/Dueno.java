@@ -10,6 +10,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OneToOne;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -17,7 +18,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.ToString;
 
-
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.vetopia.entities.mascota.Mascota;
 
 /**
@@ -35,6 +36,10 @@ import com.vetopia.entities.mascota.Mascota;
 @Entity
 public class Dueno {
     
+    @OneToOne(cascade = CascadeType.ALL)
+    @JsonIgnore 
+    private UserEntity user;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -51,6 +56,7 @@ public class Dueno {
 
     // Relación 1-n con Mascota: mappedBy apunta a "dueno" en Mascota
     // dueño de la FK. Con cascade, al borrar el dueño se borran sus mascotas
+    @JsonIgnore 
     @OneToMany(mappedBy = "dueno", cascade = CascadeType.ALL)
     private List<Mascota> mascotas = new ArrayList<>();
 }
