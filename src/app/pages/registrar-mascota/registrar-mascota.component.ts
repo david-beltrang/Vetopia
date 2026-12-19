@@ -26,6 +26,7 @@ export class RegistrarMascotaComponent implements OnInit {
   duenoId = 0;
   dueno?: Dueno;
   veterinarioId = 0;
+  errorMessage = '';
 
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -46,7 +47,11 @@ export class RegistrarMascotaComponent implements OnInit {
       this.duenoId = Number(duenoIdParam);
       this.duenoService.obtenerDuenoPorId(this.duenoId).subscribe({
         next: (dueno) => { this.dueno = dueno; },
-        error: () => this.router.navigate(['/error'])
+        error: (err) => {
+          this.errorMessage = err?.status === 404
+            ? 'El cliente indicado no existe.'
+            : 'No se pudo cargar la información del cliente.';
+        }
       });
     }
   }
@@ -62,9 +67,12 @@ export class RegistrarMascotaComponent implements OnInit {
   }
 
   private crearMascota(mascota: Mascota, alCrear: () => void): void {
+    this.errorMessage = '';
     this.mascotaService.crearMascota(mascota, this.duenoId).subscribe({
       next: () => alCrear(),
-      error: () => this.router.navigate(['/error'])
+      error: (err) => {
+        this.errorMessage = err?.error?.message ?? 'No se pudo registrar la mascota. Intente nuevamente.';
+      }
     });
   }
 }

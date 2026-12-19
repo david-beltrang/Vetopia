@@ -167,7 +167,7 @@ export const routes: Routes = [
     canActivate: [authGuard, rolGuard(['CLIENTE'])]
   },
   {
-    path: 'cliente/pagos/simulado/:facturaId',
+    path: 'cliente/pagos/:facturaId',
     component: PagoSimuladoComponent,
     canActivate: [authGuard, rolGuard(['CLIENTE'])]
   },

@@ -82,7 +82,14 @@ export class DetalleMascotaComponent implements OnInit {
         this.historial = historial;
         this.cargando = false;
       },
-      error: () => this.router.navigate(['/error'])
+      error: (err) => {
+        // 404: la mascota no existe (o no es del cliente); se muestra el
+        // mensaje en pantalla en lugar de la página de error genérica.
+        this.mensajeError = err?.status === 404
+          ? 'No encontramos ninguna mascota registrada.'
+          : 'No se pudo cargar la información de la mascota.';
+        this.cargando = false;
+      }
     });
   }
 

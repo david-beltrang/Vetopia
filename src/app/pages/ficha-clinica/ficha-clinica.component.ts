@@ -127,7 +127,10 @@ export class FichaClinicaComponent implements OnInit {
 
     this.mascotaService.cambiarEstado(mascota.id, mascota.estado).subscribe({
       next: () => { this.mascotaSeleccionada = mascota; },
-      error: () => this.router.navigate(['/error'])
+      error: (err) => {
+        this.mensajeError = 'No se pudo cambiar el estado del paciente'
+          + (err?.error?.message ? `: ${err.error.message}` : '.');
+      }
     });
   }
 

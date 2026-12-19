@@ -14,7 +14,7 @@ export class InventarioService {
 
   /** Obtiene los medicamentos que están por debajo de su umbral mínimo. */
   obtenerAlertas(): Observable<AlertaInventario[]> {
-    return this.http.get<AlertaInventario[]>(`${this.url}/alertas`);
+    return this.http.get<AlertaInventario[]>(`${this.url}/inventario/alertas`);
   }
 
   /** Actualiza el umbral mínimo de un medicamento. La respuesta es 204 sin cuerpo. */

@@ -30,6 +30,7 @@ export class EditarClienteComponent implements OnInit {
   cliente?: Dueno;
   veterinario?: Veterinario;
   veterinarioId = 0;
+  errorMessage = '';
 
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -59,16 +60,26 @@ export class EditarClienteComponent implements OnInit {
         this.veterinario = veterinario;
         this.cargando = false;
       },
-      error: () => this.router.navigate(['/error'])
+      error: (err) => {
+        // 404: el cliente no existe; se muestra la pantalla de no encontrado.
+        // Cualquier otro fallo (red, 500) sí va a la página de error.
+        this.cargando = false;
+        if (err?.status !== 404) {
+          this.router.navigate(['/error']);
+        }
+      }
     });
   }
 
   onGuardar(dueno: Dueno): void {
+    this.errorMessage = '';
     this.duenoService.actualizarDueno(this.id, dueno).subscribe({
       next: () => this.router.navigate(['/veterinario/clientes/detalle', this.id], {
         queryParams: { veterinarioId: this.veterinarioId }
       }),
-      error: () => this.router.navigate(['/error'])
+      error: (err) => {
+        this.errorMessage = err?.error?.message ?? 'No se pudo actualizar el cliente. Intente nuevamente.';
+      }
     });
   }
 

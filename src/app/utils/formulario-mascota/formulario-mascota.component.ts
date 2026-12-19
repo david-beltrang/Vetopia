@@ -34,11 +34,13 @@ export class FormularioMascotaComponent implements OnInit {
     ]),
     edad: new FormControl<number | null>(null, [
       Validators.required,
-      Validators.min(0)
+      Validators.min(0),
+      Validators.max(50)
     ]),
     pesoKg: new FormControl<number | null>(null, [
       Validators.required,
-      Validators.min(0)
+      Validators.min(0),
+      Validators.max(300)
     ]),
     especie: new FormControl<Especie | ''>('', [
       Validators.required

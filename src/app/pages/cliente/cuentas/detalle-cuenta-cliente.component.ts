@@ -47,7 +47,7 @@ export class DetalleCuentaClienteComponent implements OnInit {
   }
 
   pagar(): void {
-    this.router.navigate(['/cliente/pagos/simulado', this.facturaId]);
+    this.router.navigate(['/cliente/pagos', this.facturaId]);
   }
 
   descargarFactura(): void {

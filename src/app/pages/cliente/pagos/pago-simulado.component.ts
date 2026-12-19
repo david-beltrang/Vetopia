@@ -65,7 +65,7 @@ export class PagoSimuladoComponent implements OnInit {
       },
       error: () => {
         this.procesando = false;
-        this.mensajeError = 'No se pudo confirmar el pago simulado. Intente nuevamente.';
+        this.mensajeError = 'No se pudo confirmar el pago. Intente nuevamente.';
       }
     });
   }

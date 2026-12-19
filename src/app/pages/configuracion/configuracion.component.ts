@@ -21,14 +21,9 @@ export class ConfiguracionComponent implements OnInit {
   guardando = false;
   mensaje: string | null = null;
   esError = false;
-  urlFrontend = '';
 
-  /** Carga la tarifa vigente y la URL de los correos al abrir la pantalla. */
+  /** Carga la tarifa vigente al abrir la pantalla. */
   ngOnInit(): void {
-    this.facturacionService.obtenerUrlFrontend().subscribe({
-      next: ({ url }) => { this.urlFrontend = url; },
-      error: () => { this.urlFrontend = 'No disponible'; }
-    });
     this.facturacionService.obtenerTarifa().subscribe({
       next: ({ tarifaDiaria }) => {
         this.formulario.patchValue({ tarifaDiaria });

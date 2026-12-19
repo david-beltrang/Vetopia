@@ -20,6 +20,7 @@ import { FormularioRegistrarVeterinarioComponent } from './components/formulario
 // Coordina el registro y navegación del nuevo veterinario.
 export class RegistrarVeterinarioComponent implements OnInit {
   adminId = 0;
+  errorMessage = '';
 
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -31,12 +32,15 @@ export class RegistrarVeterinarioComponent implements OnInit {
 
   // Guarda el veterinario y vuelve al listado del administrador.
   onGuardar(veterinario: Veterinario): void {
+    this.errorMessage = '';
     this.veterinarioService.crearVeterinario(veterinario).subscribe({
       next: () => this.router.navigate(['/admin/veterinarios'], {
         queryParams: { 
           adminId: this.adminId 
         } }),
-      error: () => this.router.navigate(['/error'])
+      error: (err) => {
+        this.errorMessage = err?.error?.message ?? 'No se pudo registrar el veterinario. Intente nuevamente.';
+      }
     });
   }
 

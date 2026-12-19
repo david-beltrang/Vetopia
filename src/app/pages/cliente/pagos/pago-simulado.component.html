@@ -14,12 +14,7 @@
       <p class="py-10 text-center font-body-md text-on-surface-variant">Preparando la pasarela...</p>
     } @else {
       <section class="mx-auto max-w-2xl bg-surface-container-lowest rounded-xl border border-surface-container-highest shadow-sm p-stack-lg">
-        <div class="rounded-xl border border-amber-200 bg-amber-50 px-5 py-4">
-          <p class="font-headline-sm text-headline-sm text-amber-900">Pasarela de pago simulada</p>
-          <p class="mt-1 font-body-md text-body-md text-amber-800">
-            No se realizará ningún cargo. No se solicitan datos de tarjeta ni se conecta con ningún proveedor de pago.
-          </p>
-        </div>
+        <h1 class="font-headline-sm text-headline-sm text-on-surface">Pagar cuenta de cobro</h1>
 
         @if (mensajeError) {
           <p class="mt-4 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-700" role="alert">{{ mensajeError }}</p>
@@ -37,7 +32,7 @@
 
         @if (comprobante; as recibo) {
           <div class="mt-6 rounded-xl border border-[#b7e8d7] bg-[#e8faf2] p-5">
-            <p class="font-headline-sm text-headline-sm text-[#006c52]">Pago simulado confirmado</p>
+            <p class="font-headline-sm text-headline-sm text-[#006c52]">Pago confirmado</p>
             <p class="mt-2 break-all font-body-md text-on-surface">Referencia: {{ recibo.referenciaPago }}</p>
             <p class="font-body-md text-on-surface-variant">
               Fecha: {{ recibo.fechaPago | date: 'dd/MM/yyyy HH:mm' }}
@@ -66,7 +61,7 @@
             class="mt-6 w-full rounded-full bg-[#006c52] px-6 py-4 font-button text-button uppercase text-white hover:bg-[#00523e] disabled:cursor-not-allowed disabled:opacity-50"
             [disabled]="procesando"
             (click)="confirmarPago()">
-            {{ procesando ? 'Confirmando...' : 'Confirmar pago simulado' }}
+            {{ procesando ? 'Confirmando...' : 'Confirmar pago' }}
           </button>
         } @else if (cuenta) {
           <p class="mt-6 rounded-full bg-surface-container-low px-6 py-3 text-center font-body-md text-on-surface-variant">

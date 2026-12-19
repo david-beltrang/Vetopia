@@ -13,7 +13,7 @@
     <section class="bg-surface-container-lowest rounded-xl border border-surface-container-highest shadow-sm p-stack-lg">
       <h1 class="font-headline-lg text-headline-lg text-on-surface">Mis cuentas de cobro</h1>
       <p class="mt-1 font-body-md text-body-md text-on-surface-variant">
-        Facturas de tus mascotas. El pago es simulado: no se realiza ningún cargo.
+        Facturas de tus mascotas. Consulta el detalle y paga tus cuentas pendientes.
       </p>
 
       @if (cargando) {
@@ -45,7 +45,7 @@
                   <td class="py-3 pr-4">
                     @switch (cuenta.estadoCobro) {
                       @case ('PAGADA') { <span class="rounded-full bg-[#e8faf2] px-3 py-1 text-xs font-bold text-[#006c52]">Pagada</span> }
-                      @case ('ENVIADA') { <span class="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">Enviada</span> }
+                      @case ('ENVIADA') { <span class="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">Recibida</span> }
                       @default { <span class="rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700">Pendiente</span> }
                     }
                   </td>

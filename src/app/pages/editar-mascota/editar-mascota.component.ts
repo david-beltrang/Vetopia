@@ -29,6 +29,7 @@ export class EditarMascotaComponent implements OnInit {
   mascota?: Mascota;
   veterinario?: Veterinario;
   veterinarioId = 0;
+  errorMessage = '';
 
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -58,16 +59,25 @@ export class EditarMascotaComponent implements OnInit {
         this.mascota = mascota;
         this.cargando = false;
       },
-      error: () => this.router.navigate(['/error'])
+      error: (err) => {
+        // 404: la mascota no existe; se muestra la pantalla de no encontrada.
+        this.cargando = false;
+        if (err?.status !== 404) {
+          this.router.navigate(['/error']);
+        }
+      }
     });
   }
 
   onGuardar(mascota: Mascota): void {
+    this.errorMessage = '';
     this.mascotaService.actualizarMascota(this.id, mascota).subscribe({
       next: () => this.router.navigate(['/veterinario/mascotas/ficha', this.id], {
         queryParams: { veterinarioId: this.veterinarioId }
       }),
-      error: () => this.router.navigate(['/error'])
+      error: (err) => {
+        this.errorMessage = err?.error?.message ?? 'No se pudo actualizar la mascota. Intente nuevamente.';
+      }
     });
   }
 

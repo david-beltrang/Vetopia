@@ -25,14 +25,14 @@
           </div>
           @switch (cuenta.estadoCobro) {
             @case ('PAGADA') { <span class="rounded-full bg-[#e8faf2] px-4 py-2 text-sm font-bold text-[#006c52]">Pagada</span> }
-            @case ('ENVIADA') { <span class="rounded-full bg-blue-50 px-4 py-2 text-sm font-bold text-blue-700">Enviada</span> }
+            @case ('ENVIADA') { <span class="rounded-full bg-blue-50 px-4 py-2 text-sm font-bold text-blue-700">Recibida</span> }
             @default { <span class="rounded-full bg-amber-50 px-4 py-2 text-sm font-bold text-amber-700">Pendiente</span> }
           }
         </div>
 
         @if (cuenta.duenoCorreo && cuenta.estadoCobro !== 'PAGADA') {
           <p class="mt-3 font-body-md text-body-md text-on-surface-variant">
-            Enviamos la cuenta de cobro a <strong>{{ cuenta.duenoCorreo }}</strong>.
+            Recibiste la cuenta de cobro en <strong>{{ cuenta.duenoCorreo }}</strong>.
           </p>
         }
 
@@ -64,7 +64,7 @@
             <button type="button"
               class="rounded-full bg-[#006c52] px-6 py-3 font-button text-button uppercase text-white hover:bg-[#00523e]"
               (click)="pagar()">
-              Pagar (simulado)
+              Pagar
             </button>
           } @else if (cuenta.estadoCobro === 'PAGADA') {
             <button type="button"

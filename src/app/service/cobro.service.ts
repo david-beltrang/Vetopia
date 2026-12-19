@@ -1,10 +1,11 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Observable, tap } from 'rxjs';
+import { Observable, tap, map } from 'rxjs';
 import { API_URL } from '../config/api.config';
 import { CobroResumen, ComprobantePago, CuentaCobro } from '../models/cobro.model';
 import { AuthService } from './auth.service';
 import { descargarArchivo } from '../utils/descargar-archivo';
+import { extraerNombreArchivo } from '../utils/nombre-archivo';
 
 /** Consume cuentas de cobro, pago simulado y reenvío de correos. */
 @Injectable({
@@ -29,8 +30,17 @@ export class CobroService {
 
   descargarComprobante(facturaId: number): Observable<Blob> {
     return this.http
-      .get(`${this.url}/cliente/cuentas/${facturaId}/comprobante`, { responseType: 'blob' })
-      .pipe(tap((blob) => descargarArchivo(blob, `comprobante-${facturaId}.pdf`)));
+      .get(`${this.url}/cliente/cuentas/${facturaId}/comprobante`, {
+        responseType: 'blob',
+        observe: 'response',
+      })
+      .pipe(
+        tap((respuesta) => descargarArchivo(
+          respuesta.body as Blob,
+          extraerNombreArchivo(respuesta.headers.get('Content-Disposition'), `comprobante-${facturaId}.pdf`)
+        )),
+        map((respuesta) => respuesta.body as Blob),
+      );
   }
 
   /** Elige el endpoint según el rol autenticado: veterinario o administrador. */

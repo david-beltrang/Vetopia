@@ -1,9 +1,10 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Observable, tap } from 'rxjs';
+import { Observable, tap, map } from 'rxjs';
 import { API_URL } from '../config/api.config';
 import { Cuenta, Factura, FacturaResumen, Tarifa } from '../models/facturacion.model';
 import { descargarArchivo } from '../utils/descargar-archivo';
+import { extraerNombreArchivo } from '../utils/nombre-archivo';
 
 /** Consume los endpoints de cuenta, alta, facturas, PDF y tarifa diaria. */
 @Injectable({
@@ -36,8 +37,17 @@ export class FacturacionService {
   /** Descarga el PDF de una factura usando la utilidad compartida. */
   descargarPdf(facturaId: number): Observable<Blob> {
     return this.http
-      .get(`${this.url}/facturas/${facturaId}/pdf`, { responseType: 'blob' })
-      .pipe(tap((blob) => descargarArchivo(blob, `factura-${facturaId}.pdf`)));
+      .get(`${this.url}/facturas/${facturaId}/pdf`, {
+        responseType: 'blob',
+        observe: 'response',
+      })
+      .pipe(
+        tap((respuesta) => descargarArchivo(
+          respuesta.body as Blob,
+          extraerNombreArchivo(respuesta.headers.get('Content-Disposition'), `factura-${facturaId}.pdf`)
+        )),
+        map((respuesta) => respuesta.body as Blob),
+      );
   }
 
   /** Consulta la tarifa diaria vigente. */

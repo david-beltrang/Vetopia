@@ -24,6 +24,9 @@
                     @if (clienteForm.get('cedula')?.hasError('pattern')) {
                         <small class="font-label-sm text-sm text-error">La cédula solo debe contener números.</small>
                     }
+                    @if (clienteForm.get('cedula')?.hasError('maxlength')) {
+                        <small class="font-label-sm text-sm text-error">La cédula debe tener máximo 10 dígitos.</small>
+                    }
                 }
             </div>
 
@@ -69,12 +72,21 @@
                     @if (clienteForm.get('celular')?.hasError('required')) {
                         <small class="font-label-sm text-sm text-error">El número de teléfono es obligatorio.</small>
                     }
+                    @if (clienteForm.get('celular')?.hasError('pattern')) {
+                        <small class="font-label-sm text-sm text-error">El número solo debe contener dígitos.</small>
+                    }
+                    @if (clienteForm.get('celular')?.hasError('maxlength')) {
+                        <small class="font-label-sm text-sm text-error">El número debe tener máximo 10 dígitos.</small>
+                    }
                 }
             </div>
 
             <!-- Campo: Contraseña de acceso -->
             <div class="flex flex-col gap-2">
                 <label for="contrasena" class="font-label-md text-label-md text-on-surface-variant uppercase tracking-widest">Contraseña de acceso</label>
+                @if (esEdicion) {
+                    <small class="font-label-sm text-sm text-on-surface-variant">Déjala vacía para conservar la contraseña actual.</small>
+                }
                 <input id="contrasena" type="password" formControlName="contrasena"
                        class="w-full px-4 py-3 bg-background rounded border border-outline-variant text-on-surface placeholder:text-on-surface-variant/60 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
                        placeholder="Mínimo 4 caracteres"/>

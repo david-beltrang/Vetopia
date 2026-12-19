@@ -7,6 +7,12 @@
         <!-- Encabezado de la sección -->
         <app-encabezado-registrar-cliente></app-encabezado-registrar-cliente>
 
+        @if (errorMessage) {
+            <div role="alert" class="mb-stack-md rounded-lg border border-error bg-error-container px-4 py-3 font-body-md text-body-md text-on-error-container">
+                {{ errorMessage }}
+            </div>
+        }
+
         <!-- Formulario de registro de cliente -->
         <app-formulario-cliente
             (guardar)="onGuardar($event)"
