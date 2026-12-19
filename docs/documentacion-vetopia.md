@@ -2,7 +2,31 @@
 
 Guía de referencia del proyecto: **cómo funciona el frontend Angular** (usando tu código real como ejemplo) y **cómo funciona cada endpoint del backend Spring Boot** (con sus capas y reglas de negocio).
 
-> **Stack**: Angular 19 (standalone, sin NgModules) · RxJS 7.8 · Spring Boot 3.5.4 (Java 17) · Spring Data JPA (Hibernate) · H2 (archivo `mydatabase.mv.db`) · Puerto backend: `8090`.
+> **Stack**: Angular 19 (standalone, sin NgModules) · RxJS 7.8 · Spring Boot 3.5.4 (Java 17) · Spring Data JPA (Hibernate) · H2 en memoria (`jdbc:h2:mem:vetopia`) · Puerto backend: `8090`.
+
+## Catálogo de funcionalidades (de mayor a menor valor)
+
+Criterio del orden: impacto en el negocio y en la experiencia del usuario, novedad técnica y grado de integración entre capas. El bloque final agrupa soporte, compatibilidad y herramientas de desarrollo. Los detalles de cada una están distribuidos en las secciones 4, 10, 13, 14 y 15.
+
+1. **Cuenta de cobro y pago 100 % simulado.** El veterinario da de alta y factura; el dueño recibe por correo un enlace a `/cliente/cuentas/{facturaId}`, revisa el detalle y confirma el pago sin tarjeta, sin pasarela externa y sin mover dinero. El backend guarda `PAGADA`, generando una referencia idempotente, comprobante PDF y correo de confirmación (§15). Es la funcionalidad de mayor valor porque cierra el ciclo factura → cobro → evidencia sin ningún costo real.
+2. **Clasificación inteligente del motivo de cita.** El endpoint `POST /cita/clasificar-motivo` usa OpenRouter para sugerir una especialidad válida a partir del texto libre del motivo. Si no hay clave configurada, el modelo falla o la respuesta no coincide con una especialidad permitida, la pantalla ofrece la selección manual: la IA es una ayuda, nunca un bloqueo.
+3. **Agenda de citas con disponibilidad real y anti-solapamientos.** Calcula horarios libres por fecha, especialidad y cantidad de mascotas, bloquea transaccionalmente el slot elegido para que dos clientes no puedan tomar el mismo turno, y ofrece vistas de cliente, veterinario y administración con cancelación y estados `CONFIRMADA`, `COMPLETADA`, `CANCELADA` e `INASISTENCIA`.
+4. **Asignación de tratamientos con control de inventario.** Valida stock, descuenta una unidad, incrementa `unidadesVendidas`, reactiva una mascota inactiva y devuelve un DTO con el detalle para la pantalla de confirmación. El formulario deshabilita drogas agotadas y muestra el stock restante (§13.8).
+5. **Reportes PDF y Excel con filtros Mes/Año.** Un mismo selector exporta **Ventas**, **Inventario**, **Historial** y **Cobros**, con límite de filas configurable y nombres de archivo generados automáticamente. Sirven tanto al análisis financiero como al control operativo.
+6. **Ficha clínica 360° del paciente.** Reúne en una sola pantalla los datos de la mascota, el dueño, el historial de tratamientos, el estado activo/inactivo, las facturas y el estado del cobro, además de las acciones de alta y reenvío de cuenta (§13.6 y §15).
+7. **Panel administrativo y dashboard de KPIs.** Muestra indicadores generales, top de tratamientos, medicamentos del último mes, alertas de inventario y el resumen de cobros pendientes/enviados/pagados, con acceso directo a los reportes.
+8. **Portal del cliente.** Permite al dueño consultar sus mascotas, sus citas y sus cuentas de cobro. El backend filtra y valida la propiedad en cada endpoint, por lo que un cliente nunca ve datos de otro dueño.
+9. **Autenticación JWT y control por roles.** Login, token guardado en `localStorage`, interceptor que lo adjunta en cada petición y guards de Angular (`authGuard` + `rolGuard`) para `CLIENTE`, `VETERINARIO` y `ADMINISTRADOR`. El backend complementa el rol con validaciones de propiedad sobre las mascotas.
+10. **Gestión de clientes, mascotas y fotografías.** CRUD completo, búsqueda parcial de mascotas por nombre, cambio de estado activo/inactivo, alta de foto y baja en cascada que elimina mascotas, tratamientos y facturas sin violar llaves foráneas.
+11. **Inventario de drogas con alertas.** Carga el catálogo desde un Excel con Apache POI, controla `unidadesDisponibles` y `unidadesVendidas`, permite ajustar el `umbralMinimo` y expone alertas de bajo stock para el dashboard.
+12. **Gestión de veterinarios.** Desde el panel admin se pueden registrar, listar, ver el detalle y cambiar el estado de los veterinarios; ese catálogo alimenta citas, tratamientos y reportes.
+13. **Notificaciones por correo.** `CuentaCobroMailListener` envía la cuenta, el reenvío manual y la confirmación de pago usando `app.frontend.url`. SMTP es configurable (Mailtrap en desarrollo) y puede desactivarse sin afectar la facturación.
+14. **Documentos PDF con identidad institucional.** Facturas y comprobantes se generan con OpenPDF y el logo de Vetopia; la descarga valida propiedad y el comprobante usa la misma referencia enviada por correo.
+15. **Manejo centralizado de errores.** `RestExceptionHandler` convierte las excepciones de negocio en respuestas JSON uniformes (400, 401, 404, 500) con mensajes en español; los formularios muestran errores esperados —como falta de stock— sin salir de la pantalla.
+16. **Configuración clínica.** La administración puede cambiar la tarifa diaria usada en la facturación y consultar la URL pública que se incluye en los correos.
+17. **Portal institucional y página de error.** La landing pública da acceso al sistema y la ruta `/error` ofrece un destino amigable para enlaces inválidos o fallos inesperados.
+18. **Portales Thymeleaf históricos.** El proyecto conserva las vistas Spring MVC originales de cliente, veterinario y administración. Aportan compatibilidad con el legado, pero ya no son el foco de desarrollo (§11).
+19. **Instrumentación y soporte para desarrollo.** Swagger/OpenAPI para explorar la API, consola H2 en `/h2`, datos demo reproducibles con semilla fija, `DataLoader` y pruebas de integración que cubren facturación, cobros, citas, inventario y reportes.
 
 ---
 
@@ -73,7 +97,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes),
-    provideHttpClient()
+    provideHttpClient(withInterceptors([authInterceptor]))
   ]
 };
 ```
@@ -84,7 +108,7 @@ export const appConfig: ApplicationConfig = {
 
 - `provideRouter(routes)`: registra el **servicio de ruteo** (`Router`) y le entrega tu array de rutas de `app.routes.ts`. Al navegar (`router.navigate`, `routerLink`), el Router compara la URL con los `path`, instancia el componente correspondiente y lo coloca en el `<router-outlet>`. **SPA**: no recarga la página.
 
-- `provideHttpClient()`: registra `HttpClient` en el inyector raíz. Sin esto, los services no podrían hacer `http.get(...)`.
+- `provideHttpClient(withInterceptors([authInterceptor]))`: registra `HttpClient` en el inyector raíz y encadena el **interceptor JWT** (`auth.interceptor.ts`), que agrega `Authorization: Bearer <token>` a cada petición y, ante un 401 fuera del login, limpia `localStorage` y redirige a `/login`. Sin esto, los services no podrían hacer `http.get(...)` autenticado.
 
 **Nota** (hallazgo): aquí no se usa `withComponentInputBinding()`, por eso los componentes leen los parámetros de la URL a mano con `route.snapshot` en `ngOnInit` en vez de recibirlos como inputs automáticos.
 
@@ -116,13 +140,13 @@ Conceptos:
   this.veterinarioId = Number(this.route.snapshot.queryParamMap.get('veterinarioId')) || 0;
   ```
 
-- **Convención del proyecto**: los **ids de entidad** van en *path params*; el **usuario logueado** (`veterinarioId` / `duenoId`) va siempre en *query params*. No hay guards ni sesión real: "la sesión viaja en la URL" y se propaga a mano en cada `navigate(..., { queryParams: {...} })`.
+- **Convención del proyecto**: los **ids de entidad** van en *path params*; el **usuario logueado** (`veterinarioId` / `duenoId`) va siempre en *query params* y se propaga a mano en cada `navigate(..., { queryParams: {...} })`. La **sesión real** vive en `localStorage` (`token`, `rol`, `userId`) y las rutas de los portales están protegidas con `canActivate: [authGuard, rolGuard(['VETERINARIO' | 'CLIENTE' | 'ADMINISTRADOR'])]`.
 
 - **`title`**: actualiza `document.title` del navegador al navegar.
 
 - **`pathMatch: 'full'`**: la ruta debe coincidir exactamente (para rutas vacías o ramas).
 
-- **`path: '**'` (wildcard)**: lo que no matchee ninguna ruta redirige a `/veterinario/mascotas`. Es el "404" de Angular.
+- **`path: '**'` (wildcard)**: lo que no matchee ninguna ruta redirige a `/error`. Es el "404" de Angular.
 
 - **`redirectTo`**: redirige sin renderizar componente propio.
 
@@ -240,6 +264,19 @@ Desglose de sintaxis:
 | | `listarHistorialDeVeterinario(veterinarioId)` | `GET /tratamiento/veterinario/{id}/historial` | veterinarioId | `Observable<TratamientoDetalle[]>` |
 | | `asignarTratamiento(tratamiento, veterinarioId)` | `POST /tratamiento/asignar?veterinarioId=` | cuerpo + vetId | `Observable<ResultadoTratamientoDTO>` |
 | | `actualizarEstado(id, completado)` | `PUT /tratamiento/{id}/estado?completado=` | id + booleano | `Observable<Tratamiento>` |
+| | `obtenerTotalTratamientosAplicados()` | `GET /tratamiento/total-aplicados` | — | `Observable<number>` |
+
+**Services nuevos (Fase 3 y 4), no incluidos en la tabla anterior:**
+
+| Service | Métodos | Peticiones HTTP |
+|---|---|---|
+| **AuthService** | `login`, `validarSesion`, `getRol`, `getId`, `cerrarSesion` | `POST /auth/login`, `GET /auth/validate`; guarda `token`/`rol`/`userId` en `localStorage` |
+| **CitaService** | `listarEspecialidades`, `clasificarMotivo` (timeout 15 s), `listarDisponibilidad`, `crearCita`, `listarDeDueno`, `listarDeVeterinario`, `listarTodas`, `cancelarDeDueno`, `cancelarComoAdministrador`, `actualizarEstado` | `GET /cita/especialidades`, `POST /cita/clasificar-motivo`, `GET /cita/disponibilidad`, `POST /cita`, `GET /cita/dueno/{id}`, `GET /cita/veterinario/{id}`, `GET /cita/administracion`, `PUT /cita/{id}/cancelar`, `PUT /cita/{id}/cancelar-administrador`, `PUT /cita/{id}/estado` |
+| **CobroService** | `listarDelCliente`, `obtenerDelCliente`, `pagarSimulado`, `descargarComprobante` (blob + Content-Disposition), `reenviarCuenta`, `obtenerResumenAdmin` | `/api/cliente/cuentas/**`, `/api/{admin\|veterinario}/facturas/{id}/reenviar-cuenta`, `/api/admin/cobros/resumen` |
+| **FacturacionService** | `obtenerCuenta`, `darDeAlta`, `listarFacturas`, `obtenerFactura`, `descargarPdf` (blob + Content-Disposition), `obtenerTarifa`, `obtenerUrlFrontend`, `actualizarTarifa` | `/api/mascotas/{id}/cuenta`, `/api/mascotas/{id}/alta`, `/api/mascotas/{id}/facturas`, `/api/facturas/{id}`, `/api/facturas/{id}/pdf`, `/api/admin/configuracion/**` |
+| **ReportesService** | `descargarHistorial`, `descargarVentas`, `descargarCobros`, `descargarInventario` | `GET /api/reportes/**` (blob, lee `Content-Disposition`) |
+| **InventarioService** | `obtenerAlertas`, `ajustarUmbral` | `GET /api/admin/inventario/alertas`, `PUT /api/admin/medicamentos/{id}/umbral` |
+| **DashboardService** | `obtenerKpis`, `obtenerTopTratamientos`, `obtenerMedicamentosUltimoMes` | `GET /dashboard/kpis`, `GET /dashboard/top-tratamientos`, `GET /dashboard/medicamentos-ultimo-mes` |
 
 **Detalle curioso — `obtenerVeterinarioOpcional`** (en `veterinario.service.ts`):
 
@@ -481,10 +518,12 @@ combineLatest({                                                    // FASE 1 (pa
 
 ### Lo que RxJS NO se usa en el proyecto (verificado)
 
-`switchMap`, `concatMap`, `exhaustMap`, `catchError`, `tap`, `filter`, `debounceTime`, `distinctUntilChanged`, `take*`, `retry`, `timeout`, `share`, `forkJoin`, `zip`, `from`, `interval`, `timer`, `delay`, cualquier `Subject` (`BehaviorSubject`, etc.), `toSignal`, y el **`async` pipe** en templates (0 apariciones).
+`switchMap`, `concatMap`, `exhaustMap`, `catchError`, `debounceTime`, `distinctUntilChanged`, `retry`, `share`, `forkJoin`, `zip`, `from`, `interval`, `timer`, `delay`, cualquier `Subject` (`BehaviorSubject`, etc.), `toSignal`, y el **`async` pipe** en templates (0 apariciones).
+
+Sí se usan (fuera de los 6 del punto anterior): `timeout` (cita.service corta la clasificación de OpenRouter a los 15 s), `tap` (descargas de PDF en `cobro.service` y `facturacion.service`), `filter` (eventos del router en el dashboard) y `takeUntilDestroyed` (limpieza del listener de navegación).
 
 Implicaciones:
-- **Sin `catchError`**: cualquier error HTTP rompe el flujo completo → el patrón general es redirigir a `/error`, salvo los errores de negocio que se muestran inline (login 401 y stock en `asignar-tratamiento`).
+- **Sin `catchError`**: cualquier error HTTP rompe el flujo completo → el patrón general es redirigir a `/error`, salvo los errores de negocio que se muestran inline (login 401, stock en `asignar-tratamiento`, guardados de clientes/mascotas/veterinarios, citas y cobros).
 - **Sin `async` pipe`**: todo se asigna a propiedades en `next` (`this.mascota = mascota`) en vez de `mascota$ | async` en el template.
 - **Sin desuscripción**: es seguro porque los observables de `HttpClient` completan tras 1 valor; no quedan suscripciones colgadas.
 
@@ -655,7 +694,7 @@ Petición HTTP
 └──────────────┬──────────────┘
                │ SQL generado por Hibernate
                ▼
-          H2 (archivo ./mydatabase)
+          H2 en memoria (jdbc:h2:mem:vetopia)
 ```
 
 Conceptos clave de esta arquitectura:
@@ -1100,7 +1139,7 @@ TratamientoRestController.actualizarEstado(@PathVariable Long id, @RequestParam 
 | Propiedad | Valor | Significado |
 |---|---|---|
 | `server.port` | `8090` | Puerto del backend (Angular usa 4200) |
-| `spring.datasource.url` | `jdbc:h2:file:./mydatabase` | H2 en **archivo** (persiste entre corridas) |
+| `spring.datasource.url` | `jdbc:h2:mem:vetopia;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE` | H2 en **memoria** (evita el lock `90020-224` entre ejecuciones) |
 | `spring.jpa.hibernate.ddl-auto` | `create-drop` | **Al arrancar recrea el esquema; al parar lo borra.** Los datos (salvo los que cree `DataLoader`) se pierden en cada reinicio |
 | `spring.h2.console` | `/h2` | Consola web para inspeccionar la BD |
 | `spring.servlet.multipart.max-file-size` | `5MB` | Límite de subida de fotos |
@@ -1117,7 +1156,7 @@ TratamientoRestController.actualizarEstado(@PathVariable Long id, @RequestParam 
 3. **`provideZoneChangeDetection`**: está importado y usado correctamente en `app.config.ts` (a diferencia de lo que podrías leer en versiones previas de este doc).
 4. **Endpoints CRUD sin uso en el front**: `DELETE /mascota/{id}`, `buscarPorNombre`, `obtenerDrogaPorId`, los `PUT/POST` de tratamiento "puros".
 5. **Inconsistencia de estilo RxJS**: `editar-cliente` usa `combineLatest` para 2 peticiones independientes; `editar-mascota` y `tratamientos` usan 2 `subscribe` sueltos para un caso equivalente.
-6. **Sin `catchError`**: la mayoría de errores 4xx/5xx manda a `/error` genérico. Excepciones ya implementadas: login (401 inline) y `asignar-tratamiento` (mensaje de stock inline, con respaldo a `/error`). Queda pendiente extender este patrón a otros flujos.
+6. **Sin `catchError`**: la mayoría de errores 4xx/5xx manda a `/error` genérico. Excepciones ya implementadas (errores de negocio inline): login (401), `asignar-tratamiento` (stock), registrar/editar cliente y mascota, registrar veterinario, cambiar estado/eliminar veterinario, ficha clínica (estado), citas y cobros. Queda pendiente extender este patrón a lo que son fallos técnicos de carga.
 7. **Doble `GlobalExceptionHandler`** (vistas Thymeleaf) + `RestExceptionHandler` (JSON): legado del portal original con Spring MVC.
 
 ---
@@ -1131,12 +1170,12 @@ Este flujo reutiliza la entidad `Factura`; **no** existe una segunda entidad "cu
 1. El veterinario pulsa **Dar de alta y facturar** (`FacturacionServiceImpl.darDeAltaYFacturar`). La factura nace con `estadoCobro = PENDIENTE` y se publica `MascotaDadaDeAltaEvent`.
 2. `CuentaCobroMailListener` envía el correo con `${app.frontend.url}/cliente/cuentas/{facturaId}` y llama a `CobroService.registrarEnvio` → `ENVIADA`. Si SMTP falla, solo se registra el error en logs; la factura ya quedó persistida y se puede reenviar desde la ficha clínica.
 3. El cliente inicia sesión (rol `CLIENTE` en Angular, autoridad `DUENO` en el JWT) y entra a `/cliente/cuentas`. Cada endpoint de `/api/cliente/**` valida propiedad con `AccesoMascotaService`.
-4. En `/cliente/pagos/simulado/:facturaId` se muestra el aviso **"No se realizará ningún cargo"**. Al confirmar, el backend valida propiedad, estado y `total > 0`, ejecuta una actualización condicional (`WHERE estadoCobro <> PAGADA`) y publica `PagoConfirmadoEvent`.
+4. En `/cliente/pagos/:facturaId` se confirma el pago. El backend valida propiedad, estado y `total > 0`, ejecuta una actualización condicional (`WHERE estadoCobro <> PAGADA`) y publica `PagoConfirmadoEvent`.
 5. El comprobante PDF se genera en `ComprobantePdfGenerator` y se descarga desde `/api/cliente/cuentas/{id}/comprobante`. El correo de confirmación usa la misma referencia.
 
 ### 15.2 Idempotencia
 
-`ProveedorPagoSimulado` genera una referencia `SIM-{facturaId}-{UUID corto}` **en el servidor**. Si dos peticiones intentan pagar la misma factura, la consulta `marcarPagada` devuelve 0 filas en la segunda y se responde con el comprobante ya guardado: no se cambia la referencia, no se publica otro evento y no se duplica ningún importe. `@Version` en `Factura` es una segunda barrera de concurrencia.
+`ProveedorPagoSimulado` genera una referencia `VT-{facturaId}-{UUID corto}` **en el servidor**. Si dos peticiones intentan pagar la misma factura, la consulta `marcarPagada` devuelve 0 filas en la segunda y se responde con el comprobante ya guardado: no se cambia la referencia, no se publica otro evento y no se duplica ningún importe. `@Version` en `Factura` es una segunda barrera de concurrencia.
 
 ### 15.3 Archivos nuevos y modificados
 

@@ -105,7 +105,7 @@ La interfaz reutiliza `descargarArchivo` y agrega el componente `app-boton-expor
 1. Login veterinario → ficha clínica → **Dar de alta y facturar**.
 2. Revisar el correo (Mailtrap en desarrollo) con el enlace `Mis cuentas`.
 3. Login cliente → **Cuentas** → detalle de la factura.
-4. **Pagar (simulado)** → confirmar → ver referencia y descargar comprobante.
+4. **Pagar** → confirmar → ver referencia y descargar comprobante.
 5. Volver a la ficha clínica: el badge debe decir **Pagada**.
 6. Reintentar el pago: debe devolver la misma referencia y no duplicar cargos.
 7. Intentar abrir la cuenta de otro dueño: el backend debe bloquearlo.

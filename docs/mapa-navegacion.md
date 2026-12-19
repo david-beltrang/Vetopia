@@ -15,7 +15,7 @@ Este documento describe los puntos de entrada de la interfaz Angular y dónde se
 │       └── app-facturas-mascota                          │
 │   └── /cliente/cuentas                                  │  rol CLIENTE
 │       ├── /cliente/cuentas/:facturaId                   │
-│       └── /cliente/pagos/simulado/:facturaId            │  sin cargo real
+│       └── /cliente/pagos/:facturaId                      │  confirmación de pago
 ├── /veterinario/mascotas?veterinarioId=…                 │  rol VETERINARIO
 │   └── /veterinario/mascotas/ficha?id=…&veterinarioId=…  │
 │       ├── app-estado-paciente / app-datos-mascota       │
@@ -43,7 +43,7 @@ Este documento describe los puntos de entrada de la interfaz Angular y dónde se
 | Dashboard (admin) | `app-panel-reportes` → cobros | `GET /api/reportes/cobros?mes=&anio=` | Solo `ADMIN` |
 | Mis cuentas (cliente) | `ListarCuentasClienteComponent` | `GET /api/cliente/cuentas` | El backend filtra por dueño del JWT |
 | Detalle de cuenta (cliente) | `DetalleCuentaClienteComponent` | `GET /api/cliente/cuentas/{id}` | El backend valida propiedad de la mascota |
-| Pasarela simulada | `PagoSimuladoComponent` | `POST /api/cliente/cuentas/{id}/pagar` | Sin tarjeta, sin cargo, idempotente |
+| Pasarela de pago | `PagoSimuladoComponent` | `POST /api/cliente/cuentas/{id}/pagar` | Idempotente |
 
 > Los errores de acceso se muestran en un aviso rojo dentro de la misma tarjeta; el archivo se descarga con `Content-Disposition` del servidor.
 

@@ -22,6 +22,9 @@ mydatabase.trace.db
 testdb.mv.db
 testdb.trace.db
 
+# Variables de entorno locales (contiene la clave de OpenRouter)
+.env
+
 # Enunciado del proyecto (no versionar)
 docs/enunciado/
 

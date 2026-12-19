@@ -36,7 +36,7 @@ El repositorio contiene **dos aplicaciones que conviven en la raíz**:
 | Framework | Spring Boot 3.5.4 (parent Maven) |
 | Lenguaje | Java 17, Lombok 1.18.48 (anotaciones `@Data`, `@Builder`, `@Getter`, etc.) |
 | Acceso a datos | Spring Data JPA / Hibernate, H2 2.2.224 |
-| Base de datos | Perfil por defecto: `jdbc:h2:file:./mydatabase`; perfil `test`: H2 en memoria. Consola H2 en `/h2`. `ddl-auto=create-drop` (el esquema se recrea en cada arranque) |
+| Base de datos | H2 en memoria (`jdbc:h2:mem:vetopia`) en todos los perfiles. Consola H2 en `/h2`. `ddl-auto=create-drop` (el esquema se recrea en cada arranque, sin archivos bloqueados) |
 | Seguridad | Spring Security + JWT (jjwt 0.11.5, firma HS512), `BCryptPasswordEncoder` |
 | Vistas legacy | Thymeleaf (`spring-boot-starter-thymeleaf`) |
 | Documentación API | Springdoc OpenAPI 2.8.17 (anotaciones `@Operation`, Swagger UI) |
@@ -312,7 +312,7 @@ Desde la ficha clínica se accede a **Asignar tratamiento** (bloqueado si la mas
 | Ver la ubicación de la sede en un mapa embebido y enlace «cómo llegar» | Componente `LocationComponent` en citas y landing (`config/ubicacion-vetopia.ts`) |
 | Consultar cuentas de cobro de sus mascotas, con estado y total | `/cliente/cuentas` → `GET /api/cliente/cuentas` |
 | Ver detalle de una cuenta, descargar factura y comprobante | `/cliente/cuentas/:facturaId` → `GET /api/cliente/cuentas/{id}` |
-| Pagar de forma simulada (sin cargo real) y descargar comprobante | `/cliente/pagos/simulado/:facturaId` → `POST /api/cliente/cuentas/{id}/pagar` |
+| Pagar la cuenta y descargar comprobante | `/cliente/pagos/:facturaId` → `POST /api/cliente/cuentas/{id}/pagar` |
 | Cerrar sesión | `HeaderClienteComponent.cerrarSesion()` → `AuthService.logout()` |
 
 ### 6.3 Veterinario (`rolGuard(['VETERINARIO'])`)
