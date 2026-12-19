@@ -71,7 +71,10 @@ export class DetallesVeterinarioComponent implements OnInit {
       next: () => {
         this.veterinario = veterinario;
       },
-      error: () => this.router.navigate(['/error'])
+      error: (err) => {
+        this.mensajeError = 'Error al cambiar el estado del veterinario'
+          + (err?.error?.message ? `: ${err.error.message}` : '.');
+      }
     });
   }
 
@@ -90,7 +93,10 @@ export class DetallesVeterinarioComponent implements OnInit {
 
     this.veterinarioService.eliminarVeterinario(veterinario.id).subscribe({
       next: () => this.router.navigate(['/admin/veterinarios'], { queryParams: { adminId: this.adminId } }),
-      error: () => this.router.navigate(['/error'])
+      error: (err) => {
+        this.mensajeError = 'Error al eliminar el veterinario'
+          + (err?.error?.message ? `: ${err.error.message}` : '.');
+      }
     });
   }
 }

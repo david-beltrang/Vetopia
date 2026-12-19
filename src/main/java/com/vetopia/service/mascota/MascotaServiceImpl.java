@@ -1,11 +1,13 @@
 package com.vetopia.service.mascota;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -16,6 +18,8 @@ import com.vetopia.entities.mascota.Mascota;
 import com.vetopia.entities.mascota.dominio_attr.DominioEstado;
 import com.vetopia.exception.ParametroInvalidoException;
 import com.vetopia.exception.RecursoNoEncontradoException;
+import com.vetopia.notificaciones.evento.MascotaRegistradaEvent;
+import com.vetopia.repository.FacturaRepository;
 import com.vetopia.repository.MascotaRepository;
 import com.vetopia.service.ImagenService;
 import com.vetopia.service.dueno.DuenoService;
@@ -28,6 +32,9 @@ public class MascotaServiceImpl implements MascotaService {
     private MascotaRepository mascotaRepository;
 
     @Autowired
+    private FacturaRepository facturaRepository;
+
+    @Autowired
     private TratamientoService tratamientoService;
 
     @Autowired
@@ -35,6 +42,9 @@ public class MascotaServiceImpl implements MascotaService {
 
     @Autowired
     private ImagenService imagenService;
+
+    @Autowired
+    private ApplicationEventPublisher eventPublisher;
 
     @Override
     public List<Mascota> listarMascotas() {
@@ -82,12 +92,18 @@ public class MascotaServiceImpl implements MascotaService {
         if (mascota.getFechaIngreso() == null) {
             throw new ParametroInvalidoException("Debe indicar la fecha de ingreso de la mascota.");
         }
+        // La hospitalización comienza hoy y todavía no hay fecha de alta.
+        mascota.setFechaIngreso(LocalDate.now());
+        mascota.setFechaAlta(null);
         String imagen = imagenService.guardarFoto(foto);
         // Si se subió una foto, la asociamos a la mascota
         if (imagen != null) {
             mascota.setImagen(imagen);
         }
         mascotaRepository.save(mascota);
+        // Publicado al final, dentro de la transacción: el correo solo se envía
+        // después de que el registro se confirme (patrón Observer).
+        eventPublisher.publishEvent(new MascotaRegistradaEvent(mascota.getId()));
         return mascota;
     }
 
@@ -139,7 +155,14 @@ public class MascotaServiceImpl implements MascotaService {
             throw new ParametroInvalidoException("No se especificó el estado de la mascota.");
         }
         Mascota mascota = obtenerMascotaPorId(id);
-        mascota.setEstado(DominioEstado.fromValor(estado));
+        DominioEstado nuevoEstado = DominioEstado.fromValor(estado);
+        mascota.setEstado(nuevoEstado);
+        // Reactivar equivale a un nuevo ingreso: se reinicia la estadía y se
+        // limpia la fecha de alta de la hospitalización anterior.
+        if (nuevoEstado == DominioEstado.ACTIVO) {
+            mascota.setFechaIngreso(LocalDate.now());
+            mascota.setFechaAlta(null);
+        }
         mascotaRepository.save(mascota);
     }
 
@@ -203,6 +226,8 @@ public class MascotaServiceImpl implements MascotaService {
     @Transactional
     public void eliminarMascota(Long id) {
         obtenerMascotaPorId(id);
+        // Las facturas se eliminan antes para no violar su FK a mascota (AC19).
+        facturaRepository.deleteByMascotaId(id);
         mascotaRepository.deleteById(id);
     }
 }

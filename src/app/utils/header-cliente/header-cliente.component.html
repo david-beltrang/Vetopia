@@ -22,6 +22,13 @@
                [class.text-gray-300]="seccionActiva() !== 'citas'"
                [class.border-transparent]="seccionActiva() !== 'citas'"
                (click)="irCitas()">Citas</a>
+             <a class="cursor-pointer border-b-2 pb-1 transition-colors"
+                [class.font-bold]="seccionActiva() === 'cuentas'"
+                [class.text-primary-fixed]="seccionActiva() === 'cuentas'"
+                [class.border-primary-fixed]="seccionActiva() === 'cuentas'"
+                [class.text-gray-300]="seccionActiva() !== 'cuentas'"
+                [class.border-transparent]="seccionActiva() !== 'cuentas'"
+                (click)="irCuentas()">Cuentas</a>
             <a class="flex items-center gap-2 text-gray-300 hover:text-error transition-colors cursor-pointer" (click)="cerrarSesion()">
                 <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">logout</span>
                 Cerrar Sesión

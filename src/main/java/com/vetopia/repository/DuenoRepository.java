@@ -15,4 +15,7 @@ public interface DuenoRepository extends JpaRepository<Dueno, Long> {
 
     // Consulta derivada para buscar un dueño por su correo (usado en /details).
     java.util.Optional<Dueno> findByCorreo(String correo);
+
+    // Evita duplicar el celular al dar de alta un cliente.
+    boolean existsByCelular(String celular);
 }

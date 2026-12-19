@@ -35,6 +35,7 @@ export class DetalleClienteComponent implements OnInit {
   mascotas: Mascota[] = [];
   veterinario?: Veterinario;
   veterinarioId = 0;
+  mensajeError = '';
 
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -72,7 +73,13 @@ export class DetalleClienteComponent implements OnInit {
         this.mascotas = mascotas;
         this.cargando = false;
       },
-      error: () => this.router.navigate(['/error'])
+      error: (err) => {
+        // 404: el cliente no existe; se muestra la pantalla de no encontrado.
+        this.cargando = false;
+        if (err?.status !== 404) {
+          this.router.navigate(['/error']);
+        }
+      }
     });
   }
 
@@ -107,7 +114,9 @@ export class DetalleClienteComponent implements OnInit {
 
     this.duenoService.eliminarDueno(this.id).subscribe({
       next: () => this.router.navigate(['/veterinario/clientes'], { queryParams: { veterinarioId: this.veterinarioId } }),
-      error: () => this.router.navigate(['/error'])
+      error: (err) => {
+        this.mensajeError = err?.error?.message ?? 'No se pudo eliminar el cliente. Intente nuevamente.';
+      }
     });
   }
 }

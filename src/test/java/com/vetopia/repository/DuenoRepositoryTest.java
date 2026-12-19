@@ -70,7 +70,7 @@ public class DuenoRepositoryTest {
         //    (2 mascotas para el dueño 1 y 1 mascota para el dueño 2)
         Mascota mascota1 = new Mascota(
                 null, "Firulais", DominioEspecie.PERRO, "Mestizo", 2.0,
-                DominioSexo.MACHO, null, 8.5, "Cafe", LocalDate.now(), null,
+                DominioSexo.MACHO, null, 8.5, "Cafe", LocalDate.now(), null, null,
                 DominioEstado.ACTIVO, new ArrayList<>());
         mascota1.setDueno(dueno1);
         dueno1.getMascotas().add(mascota1);
@@ -78,7 +78,7 @@ public class DuenoRepositoryTest {
 
         Mascota mascota2 = new Mascota(
                 null, "Michi", DominioEspecie.GATO, "Mestizo", 2.0,
-                DominioSexo.HEMBRA, null, 8.5, "Cafe", LocalDate.now(), null,
+                DominioSexo.HEMBRA, null, 8.5, "Cafe", LocalDate.now(), null, null,
                 DominioEstado.ACTIVO, new ArrayList<>());
         mascota2.setDueno(dueno1);
         dueno1.getMascotas().add(mascota2);
@@ -86,7 +86,7 @@ public class DuenoRepositoryTest {
 
         Mascota mascota3 = new Mascota(
                 null, "Rex", DominioEspecie.PERRO, "Mestizo", 2.0,
-                DominioSexo.MACHO, null, 8.5, "Cafe", LocalDate.now(), null,
+                DominioSexo.MACHO, null, 8.5, "Cafe", LocalDate.now(), null, null,
                 DominioEstado.ACTIVO, new ArrayList<>());
         mascota3.setDueno(dueno2);
         dueno2.getMascotas().add(mascota3);

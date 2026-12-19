@@ -75,7 +75,7 @@ public class RegistrarClienteTest {
 
         WebElement inputContrasenaVeterinario = driver.findElement(By.id("contrasena"));
         inputContrasenaVeterinario.sendKeys("contrasena-incorrecta");
-        driver.findElement(By.id("btnIngresar")).click();
+        driver.findElement(By.id("loginSubmitTest")).click();
 
         // Espera a que aparezca el mensaje de error de credenciales
         WebElement mensajeErrorLogin = wait.until(
@@ -88,11 +88,11 @@ public class RegistrarClienteTest {
         inputContrasenaVeterinario = driver.findElement(By.id("contrasena"));
         inputContrasenaVeterinario.clear();
         inputContrasenaVeterinario.sendKeys(CONTRASENA_VETERINARIO);
-        driver.findElement(By.id("btnIngresar")).click();
+        driver.findElement(By.id("loginSubmitTest")).click();
 
         wait.until(ExpectedConditions.urlContains("/veterinario/mascotas"));
         // 4. Va a la seccion donde se listan los clientes
-        wait.until(ExpectedConditions.presenceOfElementLocated(By.id("lnkClientesVeterinario"))).click();
+        wait.until(ExpectedConditions.presenceOfElementLocated(By.id("listadoClientesTest"))).click();
 
         // 5. Clickea en el boton para registrar un nuevo cliente
         wait.until(ExpectedConditions.presenceOfElementLocated(By.id("btnNuevoCliente"))).click();
@@ -141,9 +141,9 @@ public class RegistrarClienteTest {
 
         // 10. La mascota queda registrada y aparece en el listado del veterinario
         wait.until(ExpectedConditions.presenceOfElementLocated(By.id("tablaMascotasVeterinario")));
-        wait.until(d -> !d.findElements(By.className("filaMascota")).isEmpty());
+        wait.until(d -> !d.findElements(By.className("fila-mascota")).isEmpty());
 
-        List<WebElement> filasVeterinario = driver.findElements(By.className("filaMascota"));
+        List<WebElement> filasVeterinario = driver.findElements(By.className("fila-mascota"));
         assertThat(filasVeterinario)
                 .as("El listado del veterinario debe contener la mascota registrada")
                 .isNotEmpty();
@@ -151,12 +151,12 @@ public class RegistrarClienteTest {
         assertThat(contieneTexto(filasVeterinario, nombreCliente)).isTrue();
 
         // 11. El veterinario cierra sesion y el cliente entra con sus credenciales
-        driver.findElement(By.id("lnkLogoutVeterinario")).click();
+        driver.findElement(By.id("logoutTest")).click();
         wait.until(ExpectedConditions.presenceOfElementLocated(By.id("correo")));
 
         driver.findElement(By.id("correo")).sendKeys(correo);
         driver.findElement(By.id("contrasena")).sendKeys(contrasena);
-        driver.findElement(By.id("btnIngresar")).click();
+        driver.findElement(By.id("loginSubmitTest")).click();
 
         // 12. El cliente ve su mascota en el portal
         wait.until(ExpectedConditions.urlContains("/cliente/mascotas"));

@@ -9,8 +9,9 @@ import lombok.Data;
 
 /**
  * DTO de salida para un dueño. Evita exponer la entidad completa (usuario y
- * mascotas) en las respuestas REST. La contraseña se mantiene porque el
- * formulario de edición del frontend la reutiliza.
+ * mascotas) en las respuestas REST. No incluye la contraseña: ningún GET debe
+ * devolverla; en edición, si el formulario la deja vacía, el service conserva
+ * la actual.
  */
 @Data
 public class DuenoDTO {
@@ -19,7 +20,6 @@ public class DuenoDTO {
     private String cedula;
     private String nombre;
     private String correo;
-    private String contrasena;
     private String celular;
 
     public static DuenoDTO from(Dueno dueno) {
@@ -32,7 +32,6 @@ public class DuenoDTO {
         dto.setCedula(dueno.getCedula());
         dto.setNombre(dueno.getNombre());
         dto.setCorreo(dueno.getCorreo());
-        dto.setContrasena(dueno.getContrasena());
         dto.setCelular(dueno.getCelular());
         return dto;
     }

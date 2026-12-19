@@ -59,7 +59,6 @@ public class DataDrogasLoader {
                     }
                 }
 
-                System.out.println("Matriz poblada con éxito. Tamaño: " + filasDatos + "x" + maxColumnas);
             }
 
         } catch (IOException e) {
@@ -88,13 +87,4 @@ public class DataDrogasLoader {
     }
 
 
-    public void imprimirMatriz() {
-        for (String[] fila : matrizDatos) {
-            for (String celda : fila) {
-                System.out.print("[" + celda + "]\t");
-            }
-            System.out.println();
-        }
-    }
-    
 }

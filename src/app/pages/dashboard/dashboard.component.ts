@@ -6,6 +6,7 @@ import { DashboardEncabezadoComponent } from './components/dashboard-encabezado/
 import { KpiGridComponent } from './components/kpi-grid/kpi-grid.component';
 import { TratamientosPorMedicamentoComponent } from './components/tratamientos-por-medicamento/tratamientos-por-medicamento.component';
 import { TopTratamientosComponent } from './components/top-tratamientos/top-tratamientos.component';
+import { AlertasInventarioComponent } from './components/alertas-inventario/alertas-inventario.component';
 
 @Component({
   selector: 'app-dashboard',
@@ -15,7 +16,8 @@ import { TopTratamientosComponent } from './components/top-tratamientos/top-trat
     DashboardEncabezadoComponent,
     KpiGridComponent,
     TratamientosPorMedicamentoComponent,
-    TopTratamientosComponent
+    TopTratamientosComponent,
+    AlertasInventarioComponent
   ],
   templateUrl: './dashboard.component.html'
 })

@@ -1,0 +1,127 @@
+erDiagram
+    %% Fase 4 (reportes): no crea tablas nuevas. Solo consulta MASCOTA,
+    %% TRATAMIENTO, DROGA y FACTURA para construir ReporteTabular en memoria.
+    DUENO ||--o{ MASCOTA : posee
+    DUENO ||--o| USER : "tiene usuario"
+    VETERINARIO ||--o| USER : "tiene usuario"
+    ADMINISTRADOR ||--o| USER : "tiene usuario"
+    USER }o--o{ ROLE : "asignado a"
+    MASCOTA ||--o{ TRATAMIENTO : recibe
+    VETERINARIO ||--o{ TRATAMIENTO : realiza
+    DROGA ||--o{ TRATAMIENTO : "se aplica en"
+    MASCOTA ||--o{ FACTURA : genera
+    FACTURA ||--o{ TRATAMIENTO : factura
+    MASCOTA ..o{ NOTIFICACION_EMAIL : "referencia lógica sin FK"
+    CITA ||--|{ CITA_MASCOTA : incluye
+    MASCOTA ||--o{ CITA_MASCOTA : "se agenda en"
+
+    DUENO {
+        Long id PK
+        String cedula UK
+        String nombre
+        String correo UK
+        String celular UK
+    }
+    MASCOTA {
+        Long id PK
+        String nombre
+        String especie
+        String raza
+        Double edad
+        String sexo
+        String imagen
+        Double pesoKg
+        String color
+        LocalDate fechaIngreso "inicio de hospitalización"
+        LocalDate fechaAlta "null mientras está hospitalizada"
+        DominioEstado estado
+        Long dueno_id FK
+    }
+    VETERINARIO {
+        Long id PK
+        String cedula
+        String nombre
+        String correo
+        String especialidad
+        Integer numeroAtenciones
+        DominioEstado estado
+    }
+    ADMINISTRADOR {
+        Long id PK
+        String cedula
+        String nombre
+        String correo
+    }
+    DROGA {
+        Long id PK
+        String nombre
+        Long precioCompra "pesos colombianos enteros"
+        Long precioVenta "pesos colombianos enteros"
+        Integer unidadesDisponibles
+        Integer unidadesVendidas
+        Integer umbralMinimo "alerta cuando disponibles <= umbral"
+    }
+    TRATAMIENTO {
+        Long id PK
+        LocalDate fecha
+        String titulo
+        String descripcion
+        Boolean completado
+        Long precioUnitario "precio congelado al aplicar"
+        Long mascota_id FK
+        Long veterinario_id FK "nullable"
+        Long droga_id FK
+        Long factura_id FK "nullable; null = no facturado"
+    }
+    FACTURA {
+        Long id PK
+        Long mascota_id FK
+        LocalDate fechaEmision
+        Integer diasEstadia "mínimo 1"
+        Long tarifaDiaria "copia al emitir, COP"
+        Long subtotalEstadia "COP"
+        Long subtotalTratamientos "COP"
+        Long total "COP"
+    }
+    CONFIGURACION_CLINICA {
+        Long id PK "fila única, id = 1"
+        Long tarifaDiaria "COP, mayor o igual a 0"
+    }
+    NOTIFICACION_EMAIL {
+        Long id PK
+        TipoNotificacion tipo "MASCOTA_REGISTRADA|TRATAMIENTO_APLICADO|MASCOTA_ALTA"
+        EstadoNotificacion estado "PENDIENTE|ENVIADO|FALLIDO|OMITIDO"
+        String destinatario "nullable"
+        String asunto
+        Long mascota_id "referencia lógica sin FK; sobrevive al borrado"
+        String mascota_nombre
+        Long referencia_id FK "nullable; tratamiento o factura"
+        LocalDateTime fecha_creacion
+        LocalDateTime fecha_envio "nullable"
+        Integer intentos "por defecto 0, máximo 3"
+        String mensaje_error "nullable, máx. 500"
+    }
+    CITA {
+        Long id PK
+        LocalDateTime fechaHoraInicio
+        LocalDateTime fechaHoraFin
+        String motivo
+        String especialidad
+        EstadoCita estado
+        Long dueno_id FK
+        Long veterinario_id FK
+    }
+    CITA_MASCOTA {
+        Long id PK
+        Long cita_id FK
+        Long mascota_id FK
+    }
+    USER {
+        Long id PK
+        String username UK
+        String password
+    }
+    ROLE {
+        Long id PK
+        String name UK
+    }

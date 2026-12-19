@@ -107,9 +107,11 @@ public class VeterinarioRestController {
     //http://localhost:8090/veterinario
     // Se crea el usuario de credenciales, el service asigna el id y se devuelve
     // el DTO para reutilizarlo en Angular. Se limpia el id entrante para que
-    // siempre sea un alta y no una actualización.
+    // siempre sea un alta y no una actualización. Transaccional: si el alta
+    // falla, se revierte también el usuario de credenciales.
     @Operation(summary = "Registra un nuevo veterinario")
     @PostMapping
+    @org.springframework.transaction.annotation.Transactional
     public ResponseEntity agregar(@RequestBody Veterinario veterinario) {
 
         if (userRepository.existsByUsername(veterinario.getCorreo())) {
@@ -127,14 +129,22 @@ public class VeterinarioRestController {
     }
 
     //http://localhost:8090/veterinario/1
-    // Se deja el CRUD completo por simetría, aunque el frontend solo usa listar y buscarPorId
+    // Merge defensivo: conserva el user de credenciales y la contraseña actual
+    // salvo que el body traiga una nueva (el JSON no puede traer el user).
     @Operation(summary = "Actualiza un veterinario existente")
     @PutMapping("/{id}")
     public ResponseEntity<Veterinario> actualizar(@PathVariable Long id, @RequestBody Veterinario veterinario) {
-        veterinarioService.obtenerVeterinarioPorId(id);
-        veterinario.setId(id);
-        veterinarioService.guardar(veterinario);
-        return new ResponseEntity<>(veterinario, HttpStatus.OK);
+        Veterinario existente = veterinarioService.obtenerVeterinarioPorId(id);
+        existente.setCedula(veterinario.getCedula());
+        existente.setNombre(veterinario.getNombre());
+        existente.setCorreo(veterinario.getCorreo());
+        existente.setEspecialidad(veterinario.getEspecialidad());
+        existente.setUrlFoto(veterinario.getUrlFoto());
+        if (veterinario.getContrasena() != null && !veterinario.getContrasena().isBlank()) {
+            existente.setContrasena(veterinario.getContrasena());
+        }
+        veterinarioService.guardar(existente);
+        return new ResponseEntity<>(existente, HttpStatus.OK);
     }
 
     //http://localhost:8090/veterinario/1/estado

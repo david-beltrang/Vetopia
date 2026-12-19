@@ -7,6 +7,12 @@
         <!-- Encabezado de la sección -->
         <app-encabezado-registrar-mascota></app-encabezado-registrar-mascota>
 
+        @if (errorMessage) {
+            <div role="alert" class="mb-6 rounded-lg border border-error bg-error-container px-4 py-3 font-body-md text-body-md text-on-error-container">
+                {{ errorMessage }}
+            </div>
+        }
+
         <!-- Formulario -->
         <app-formulario-mascota
             (guardar)="onGuardar($event)"

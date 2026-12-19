@@ -32,6 +32,18 @@
 
                 <!-- Historial de tratamientos -->
                 <app-historial-mascota class="pt-10 lg:col-span-12" [historial]="historial"></app-historial-mascota>
+
+                <!-- Exportación del historial para el dueño de la mascota -->
+                <div class="pt-4 lg:col-span-12">
+                    <app-boton-exportar etiqueta="Historial de la mascota"
+                        (exportar)="exportarHistorial($event)"></app-boton-exportar>
+                    @if (mensajeReporte) {
+                        <p class="mt-2 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-700" role="alert">{{ mensajeReporte }}</p>
+                    }
+                </div>
+
+                <!-- Facturas de la mascota (solo las del cliente autenticado) -->
+                <app-facturas-mascota class="pt-10 lg:col-span-12" [mascotaId]="mascota.id ?? 0"></app-facturas-mascota>
             </div>
         } @else {
             <!-- Panel de mascota no encontrada -->

@@ -22,7 +22,8 @@ export class FormularioClienteComponent implements OnInit {
   clienteForm = new FormGroup({
     cedula: new FormControl('', [
       Validators.required,
-      Validators.pattern('^[0-9]+$')
+      Validators.pattern('^[0-9]+$'),
+      Validators.maxLength(10)
     ]),
     nombre: new FormControl('', [
       Validators.required,
@@ -33,7 +34,9 @@ export class FormularioClienteComponent implements OnInit {
       Validators.email
     ]),
     celular: new FormControl('', [
-      Validators.required
+      Validators.required,
+      Validators.pattern('^[0-9]+$'),
+      Validators.maxLength(10)
     ]),
     contrasena: new FormControl('', [
       Validators.required,
@@ -49,15 +52,23 @@ export class FormularioClienteComponent implements OnInit {
       this.id = Number(idParam);
     }
 
+    // En edición la contraseña es opcional: vacía significa "conservar la
+    // actual". En alta sigue siendo obligatoria.
+    this.clienteForm.get('contrasena')?.setValidators(
+      this.esEdicion
+        ? [Validators.minLength(4)]
+        : [Validators.required, Validators.minLength(4)]
+    );
+
     const cliente = this.cliente();
     if (cliente) {
       this.original = cliente;
+      // La contraseña ya no viaja en el DTO: el campo queda vacío en edición.
       this.clienteForm.patchValue({
         cedula: cliente.cedula,
         nombre: cliente.nombre,
         correo: cliente.correo,
-        celular: cliente.celular,
-        contrasena: cliente.contrasena
+        celular: cliente.celular
       });
     }
   }
@@ -67,13 +78,17 @@ export class FormularioClienteComponent implements OnInit {
 
     const formVal = this.clienteForm.value;
     const dueno: Dueno = {
-      id: this.id,
       cedula: formVal.cedula ?? '',
       nombre: formVal.nombre ?? '',
       correo: formVal.correo ?? '',
       celular: formVal.celular ?? '',
       contrasena: formVal.contrasena ?? ''
     };
+
+    // En altas no se envía id: si llega 0, JPA cree que es una edición.
+    if (this.esEdicion || this.id > 0) {
+      dueno.id = this.id;
+    }
 
     this.guardar.emit(dueno);
   }

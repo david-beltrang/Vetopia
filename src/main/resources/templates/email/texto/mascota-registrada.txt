@@ -1,0 +1,18 @@
+Hola [[${nombreDueno}]]:
+
+Recibimos a [[${nombreMascota}]] en [[${nombreClinica}]].
+
+Especie: [[${especie}]]
+Raza: [[${raza}]]
+Edad: [[${edad}]]
+Peso: [[${peso}]]
+Diagnóstico: [[${enfermedad}]]
+Fecha de ingreso: [[${fechaIngreso}]]
+
+Puedes consultar su estado aquí:
+[[${urlPortal}]]
+
+[[${direccionClinica}]]
+[[${telefonoClinica}]]
+
+Este es un mensaje automático, no respondas a este correo.

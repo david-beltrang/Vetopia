@@ -69,8 +69,12 @@ public class Mascota {
     @Column(length = 50, nullable = false)
     private String color;
 
+    /** Fecha en que inició la hospitalización actual. Se reinicia al reactivar la mascota. */
     @Column(nullable = false)
     private LocalDate fechaIngreso;
+
+    /** Fecha de alta de la última hospitalización. Null mientras la mascota está hospitalizada. */
+    private LocalDate fechaAlta;
 
     // Relación n-1 con Dueno: esta es la parte dueña de la FK.
     // Con @JsonIgnore el dueño no se duplica dentro del JSON de la mascota y,

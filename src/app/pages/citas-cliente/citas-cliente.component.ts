@@ -3,6 +3,7 @@ import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { finalize } from 'rxjs';
 import { Cita, ClasificacionMotivoCita, CrearCita, HorarioDisponible } from '../../models/cita.model';
 import { Mascota } from '../../models/mascota.model';
 import { CitaService } from '../../service/cita.service';
@@ -95,18 +96,42 @@ export class CitasClienteComponent implements OnInit {
     }
 
     this.clasificando = true;
-    this.citaService.clasificarMotivo(this.motivo.trim()).subscribe({
-      next: resultado => {
-        this.clasificacion = resultado;
-        this.especialidad = resultado.especialidad ?? '';
-        this.clasificando = false;
-        if (this.especialidad) this.buscarHorarios();
-      },
-      error: err => {
-        this.clasificando = false;
-        this.error = err?.error?.message || 'No se pudo analizar el motivo. Intenta de nuevo.';
-      }
+    const inicio = performance.now();
+    console.debug('[Vetopia][Cita] Solicitando sugerencia de especialidad', {
+      longitudMotivo: this.motivo.trim().length
     });
+
+    this.citaService.clasificarMotivo(this.motivo.trim())
+      .pipe(finalize(() => {
+        // Se ejecuta tambien si la peticion falla o expira: el boton nunca queda trabado.
+        this.clasificando = false;
+        console.debug('[Vetopia][Cita] Petición de especialidad finalizada', {
+          duracionMs: Math.round(performance.now() - inicio),
+          especialidad: this.especialidad || null
+        });
+      }))
+      .subscribe({
+        next: resultado => {
+          console.debug('[Vetopia][Cita] Respuesta recibida', {
+            especialidad: resultado.especialidad,
+            requiereSeleccionManual: resultado.requiereSeleccionManual,
+            duracionMs: Math.round(performance.now() - inicio)
+          });
+          this.clasificacion = resultado;
+          this.especialidad = resultado.especialidad ?? '';
+          if (this.especialidad) this.buscarHorarios();
+        },
+        error: err => {
+          console.error('[Vetopia][Cita] Error al sugerir especialidad', {
+            nombre: err?.name,
+            estado: err?.status,
+            duracionMs: Math.round(performance.now() - inicio)
+          });
+          this.error = err?.name === 'TimeoutError'
+            ? 'El análisis tardó demasiado. Intenta de nuevo o elige la especialidad manualmente.'
+            : err?.error?.message || 'No se pudo analizar el motivo. Intenta de nuevo.';
+        }
+      });
   }
 
   cambiarEspecialidad(especialidad: string): void {

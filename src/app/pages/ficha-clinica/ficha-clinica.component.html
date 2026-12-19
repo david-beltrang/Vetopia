@@ -43,6 +43,29 @@
 
         <!-- Historial médico cronológico -->
         <app-historial-medico [historial]="historialSeleccionado"></app-historial-medico>
+
+        <!-- Exportación del historial clínico -->
+        <div class="mt-stack-lg">
+          <app-boton-exportar etiqueta="Historial clínico"
+            (exportar)="exportarHistorial($event)"></app-boton-exportar>
+          @if (mensajeReporte) {
+            <p class="mt-2 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-700" role="alert">{{ mensajeReporte }}</p>
+          }
+        </div>
+
+        <!-- Cuenta de hospitalización y alta facturada -->
+        <app-cuenta-mascota
+            class="block mt-stack-lg"
+            [mascotaId]="mascotaSeleccionada.id ?? 0"
+            [mascotaActiva]="mascotaSeleccionada.estado === 'Activo'"
+            (altaEmitida)="onAltaEmitida($event)">
+        </app-cuenta-mascota>
+
+        <!-- Facturas emitidas anteriormente -->
+        <app-facturas-mascota
+            class="block mt-stack-lg"
+            [mascotaId]="mascotaSeleccionada.id ?? 0">
+        </app-facturas-mascota>
     </section>
 
     } @else {

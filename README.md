@@ -23,6 +23,116 @@ Si no hay clave configurada o el proveedor no responde, la interfaz solicita ele
 
 > El portal conserva la identificación actual mediante `duenoId`, `veterinarioId` y `adminId` en la navegación. Es coherente con el prototipo existente, pero no sustituye autenticación/autorización de servidor para producción.
 
+## Alertas de inventario y facturación
+
+### Alertas de inventario
+
+El dashboard del administrador muestra los medicamentos (`Droga`) cuyas unidades disponibles están **en o por debajo de su umbral mínimo**. Cada fila indica el consumo de los últimos 30 días y una cantidad sugerida a reabastecer: se toma `máximo(0, consumo - disponibles)` y, si ese valor es cero, se repone hasta el umbral. El umbral se puede editar desde la propia tabla y se valida que sea mayor o igual a cero.
+
+Endpoints:
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| `GET` | `/api/admin/inventario/alertas` | Lista de medicamentos bajo umbral |
+| `PUT` | `/api/admin/medicamentos/{id}/umbral` | Actualiza el umbral mínimo |
+
+### Facturación de hospitalizaciones
+
+La ficha clínica del veterinario muestra la **cuenta parcial** de la mascota (días de estadía, tarifa diaria, tratamientos sin facturar y total). El botón **"Dar de alta y facturar"** pide confirmación con el resumen, cierra la hospitalización y emite la factura de forma transaccional. El portal del cliente y la ficha del veterinario muestran el historial de facturas con descarga en PDF.
+
+Reglas de cálculo (todos los importes son `Long` en pesos colombianos enteros):
+
+- Días de estadía = `ChronoUnit.DAYS.between(fechaIngreso, fechaAlta)`, con mínimo de **1 día**.
+- `subtotalEstadia = días × tarifaDiaria`.
+- `subtotalTratamientos = suma del precioUnitario de los tratamientos aún no facturados`.
+- `total = subtotalEstadia + subtotalTratamientos`.
+
+La tarifa diaria se configura en **Admin → Configuración** (`http://localhost:4200/admin/configuracion`) o con `PUT /api/admin/configuracion/tarifa`, body `{ "tarifaDiaria": 80000 }`. El valor queda **copiado** en cada factura: cambiar la tarifa o el precio de un medicamento después del alta no modifica las facturas ya emitidas.
+
+Endpoints:
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| `GET` | `/api/mascotas/{id}/cuenta` | Cuenta parcial, sin persistir |
+| `POST` | `/api/mascotas/{id}/alta` | Alta y emisión de factura |
+| `GET` | `/api/mascotas/{id}/facturas` | Lista de facturas de la mascota |
+| `GET` | `/api/facturas/{id}` | Detalle de la factura |
+| `GET` | `/api/facturas/{id}/pdf` | Descarga del PDF (`application/pdf`) |
+| `GET` | `/api/admin/configuracion/tarifa` | Consulta de la tarifa vigente |
+| `PUT` | `/api/admin/configuracion/tarifa` | Actualización de la tarifa |
+
+> **Limitación conocida:** desactivar una mascota desde el botón genérico de estado de la ficha clínica (AC24) **no** genera factura. El cobro solo ocurre con el flujo "Dar de alta y facturar". Los tratamientos sin facturar de esa mascota se cobrarán en el siguiente alta.
+
+La generación del PDF usa OpenPDF con el logo institucional incluido en `src/main/resources/static/images/`.
+
+### Cuenta de cobro y pago simulado (sin costo)
+
+Al dar de alta, la factura queda en estado `PENDIENTE` y se publica `MascotaDadaDeAltaEvent`. Un listener envía al correo del dueño la cuenta de cobro con un enlace a `/cliente/cuentas/{facturaId}` y registra `ENVIADA`. El envío está envuelto en `try/catch`: si SMTP falla, la factura ya existe y el veterinario/admin puede reenviarla. El link exige login; el backend valida la propiedad de la mascota en cada endpoint.
+
+El pago es **100 % simulado**: no hay pasarela externa, credenciales, webhooks, comisiones ni movimientos de dinero. El botón del portal llama al backend, que valida propiedad/estado/total, guarda `PAGADA`, `fechaPago`, `referenciaPago` y `valorPagado`, y publica `PagoConfirmadoEvent`. Repetir el pago devuelve el mismo comprobante. El comprobante PDF se descarga desde `/api/cliente/cuentas/{id}/comprobante` y el correo de confirmación usa la misma referencia.
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| `GET` | `/api/cliente/cuentas` | `DUENO` | Cuentas de cobro del cliente autenticado |
+| `GET` | `/api/cliente/cuentas/{id}` | `DUENO` | Detalle validando propiedad de la mascota |
+| `POST` | `/api/cliente/cuentas/{id}/pagar` | `DUENO` | Confirma el pago simulado (idempotente) |
+| `GET` | `/api/cliente/cuentas/{id}/comprobante` | `DUENO` | Descarga el comprobante PDF |
+| `POST` | `/api/veterinario/facturas/{id}/reenviar-cuenta` | `VETERINARIO` | Reenvía la cuenta por correo |
+| `POST` | `/api/admin/facturas/{id}/reenviar-cuenta` | `ADMIN` | Reenvía la cuenta por correo |
+| `GET` | `/api/admin/cobros/resumen` | `ADMIN` | Pendientes, enviadas, pagadas y total por cobrar |
+| `GET` | `/api/reportes/cobros?mes=&anio=&formato=pdf\|xlsx` | `ADMIN` | Reporte mensual de cobros |
+
+El correo usa `app.frontend.url` (configurable con `FRONTEND_URL`). Para desarrollo con Mailtrap, configura `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME` y `MAIL_PASSWORD`; con `CORREO_ENABLED=false` la facturación sigue funcionando sin SMTP.
+
+## Reportes PDF y Excel (Fase 4)
+
+Los reportes se construyen en un modelo neutral (`ReporteTabular`) y se renderizan con una fábrica de estrategias: `PdfGeneradorReporte` (OpenPDF) o `ExcelGeneradorReporte` (Apache POI). Ningún endpoint devuelve entidades JPA y todos los importes siguen siendo `Long` en COP.
+
+| Método | Ruta | Acceso | Descripción |
+|---|---|---|---|
+| `GET` | `/api/reportes/mascotas/{id}/historial?formato=pdf\|xlsx` | Personal o dueño de la mascota | Historial médico de la mascota |
+| `GET` | `/api/reportes/ventas?mes=&anio=&formato=pdf\|xlsx` | `ADMIN` | Ventas y ganancias del mes; por omisión, el mes actual de `America/Bogota` |
+| `GET` | `/api/reportes/inventario?formato=pdf\|xlsx` | `ADMIN` | Inventario actual, con bajo umbral primero y resaltado |
+
+El parámetro `formato` admite `pdf`, `xlsx` y `excel` (sin distinción de mayúsculas); por omisión es `pdf`. Las respuestas incluyen `Content-Disposition: attachment` con nombre sanitizado y `Cache-Control: no-store`. Si el reporte supera `app.reportes.max-filas` (10 000 por defecto), el servicio devuelve `422` con un mensaje para reducir el rango.
+
+La interfaz reutiliza `descargarArchivo` y agrega el componente `app-boton-exportar` en la ficha clínica del veterinario y en el detalle de mascota del cliente. El dashboard administrativo incluye `app-panel-reportes` con selector de mes/año para ventas y descarga de inventario. Los errores llegan como `Blob` y se convierten a mensaje legible antes de mostrarse.
+
+> **Limitación conocida:** la ganancia de ventas usa el `precioCompra` **actual** de la droga, porque el tratamiento solo congela `precioVenta`. Si el costo de compra cambia después de aplicar un tratamiento, la ganancia histórica del reporte puede diferir de la real de ese momento. Dashboard y reporte comparten `EstadisticasVentasService`, por lo que ambos muestran el mismo valor.
+
+### Checklist manual del cobro simulado
+
+1. Login veterinario → ficha clínica → **Dar de alta y facturar**.
+2. Revisar el correo (Mailtrap en desarrollo) con el enlace `Mis cuentas`.
+3. Login cliente → **Cuentas** → detalle de la factura.
+4. **Pagar** → confirmar → ver referencia y descargar comprobante.
+5. Volver a la ficha clínica: el badge debe decir **Pagada**.
+6. Reintentar el pago: debe devolver la misma referencia y no duplicar cargos.
+7. Intentar abrir la cuenta de otro dueño: el backend debe bloquearlo.
+8. Admin → Reportes → **Cobros** con los filtros Mes/Año.
+
+
+## Notificaciones por correo (Fase 3)
+
+El negocio publica eventos `AFTER_COMMIT` (`MascotaRegistradaEvent`, `TratamientoAplicadoEvent`, `MascotaDadaDeAltaEvent`). El envío real ocurre en el ejecutor asíncrono `emailExecutor` y nunca dentro de la transacción que crea la mascota, aplica el tratamiento o emite la factura. Si SMTP falla, la operación de negocio se confirma y el incidente queda en la bitácora.
+
+| Evento | Momento | Correo |
+|---|---|---|
+| `MascotaRegistradaEvent` | Alta de una mascota | Confirmación de ingreso con datos clínicos |
+| `TratamientoAplicadoEvent` | Tratamiento aplicado | Resumen de los tratamientos del día |
+| `MascotaDadaDeAltaEvent` | Alta y facturación | Aviso de recogida con días y total |
+
+**Límite diario:** como máximo un correo de tratamiento por mascota y día (`America/Bogota`). **Reintentos:** un `FALLIDO` se reintenta cada `app.mail.reintento-cada-ms` hasta `app.mail.max-intentos`; el admin también puede reintentar manualmente desde **Admin → Notificaciones**. **Sin correo válido:** se registra `OMITIDO` sin lanzar excepción. La bitácora guarda `mascotaId`/`mascotaNombre` como referencia lógica sin FK para sobrevivir borrados en cascada.
+
+Endpoints de administración:
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| `GET` | `/api/admin/notificaciones?page=0&size=20&estado=&tipo=` | Bitácora paginada, más reciente primero (`size` ≤ 100) |
+| `POST` | `/api/admin/notificaciones/{id}/reintentar` | Reintento manual (`202` con el DTO actualizado) |
+
+Fuentes de los diagramas: `docs/diagrams/script-class-diagram.txt`, `docs/diagrams/script-entidad-relacion.mmd` y `docs/diagrams/flujo-reportes.mmd`. Mapa de navegación y mockups: `docs/mapa-navegacion.md`.
+
 ## Backend (Spring Boot)
 
 ### Descripción
@@ -93,12 +203,14 @@ Luego abre en el navegador:
 
 | Ruta | Descripción |
 |---|---|
-| `http://localhost:8080/` | Landing institucional |
-| `http://localhost:8080/login` | Inicio de sesión |
-| `http://localhost:8080/veterinario/mascotas` | Portal del veterinario: listado de mascotas a cargo |
-| `http://localhost:8080/veterinario/mascotas/ficha?id=1` | Ficha clínica de la mascota con id 1 |
-| `http://localhost:8080/cliente/mascotas` | Portal del cliente: listado de mascotas |
-| `http://localhost:8080/cliente/mascotas/detalle?id=1` | Detalle de la mascota con id 1 |
+| `http://localhost:8090/` | Landing institucional |
+| `http://localhost:8090/login` | Inicio de sesión |
+| `http://localhost:8090/veterinario/mascotas` | Portal del veterinario: listado de mascotas a cargo |
+| `http://localhost:8090/veterinario/mascotas/ficha?id=1` | Ficha clínica de la mascota con id 1 |
+| `http://localhost:8090/cliente/mascotas` | Portal del cliente: listado de mascotas |
+| `http://localhost:8090/cliente/mascotas/detalle?id=1` | Detalle de la mascota con id 1 |
+| `http://localhost:8090/swagger-ui.html` | Swagger UI con los endpoints REST |
+| `http://localhost:8090/v3/api-docs` | Especificación OpenAPI en JSON |
 
 ### Funcionalidades
 

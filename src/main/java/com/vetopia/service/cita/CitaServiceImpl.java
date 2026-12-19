@@ -9,8 +9,11 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,6 +39,8 @@ import com.vetopia.repository.VeterinarioRepository;
 
 @Service
 public class CitaServiceImpl implements CitaService {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(CitaServiceImpl.class);
 
     private static final ZoneId ZONA_CLINICA = ZoneId.of("America/Bogota");
     private static final LocalTime APERTURA_MANANA = LocalTime.of(9, 0);
@@ -81,7 +86,11 @@ public class CitaServiceImpl implements CitaService {
             throw new ParametroInvalidoException("No hay veterinarios activos para asignar citas.");
         }
 
-        return clasificadorMotivoCita.clasificar(motivo.trim(), especialidades)
+        Optional<String> recomendacion = clasificadorMotivoCita.clasificar(motivo.trim(), especialidades);
+        LOGGER.info("Clasificación de motivo finalizada. recomendacion={}, especialidadesDisponibles={}",
+                recomendacion.orElse("(ninguna)"), especialidades.size());
+
+        return recomendacion
                 .map(especialidad -> new ClasificacionMotivoCitaDTO(
                         especialidad, false, especialidades, "Motivo asociado a una especialidad."))
                 .orElseGet(() -> new ClasificacionMotivoCitaDTO(

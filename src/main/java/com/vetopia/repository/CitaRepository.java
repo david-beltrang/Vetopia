@@ -14,6 +14,12 @@ public interface CitaRepository extends JpaRepository<Cita, Long> {
 
     List<Cita> findByDueno_IdOrderByFechaHoraInicioDesc(Long duenoId);
 
+    // Borrado en cascada al eliminar un dueño o veterinario: las citas tienen
+    // FK a ambos y sin esto el delete revienta con violación de llave foránea.
+    void deleteByDuenoId(Long duenoId);
+
+    void deleteByVeterinarioId(Long veterinarioId);
+
     List<Cita> findByVeterinario_IdAndFechaHoraInicioGreaterThanEqualAndFechaHoraInicioLessThanOrderByFechaHoraInicioAsc(
             Long veterinarioId, LocalDateTime desde, LocalDateTime hasta);
 

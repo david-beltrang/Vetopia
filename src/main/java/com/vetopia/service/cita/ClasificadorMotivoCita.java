@@ -24,6 +24,12 @@ public class ClasificadorMotivoCita {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(ClasificadorMotivoCita.class);
 
+    // Timeouts explicitos: sin ellos una caida de OpenRouter deja el boton
+    // "Sugerir especialidad" esperando indefinidamente en el navegador.
+    private static final int CONNECT_TIMEOUT_MS = 4_000;
+    private static final int READ_TIMEOUT_MS = 12_000;
+    private static final int MAX_DETALLE_LOG = 300;
+
     private final RestClient restClient;
     private final String apiKey;
     private final String model;
@@ -32,8 +38,8 @@ public class ClasificadorMotivoCita {
             @Value("${openrouter.api-key:}") String apiKey,
             @Value("${openrouter.model:nvidia/nemotron-3-ultra-550b-a55b:free}") String model) {
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
-        requestFactory.setConnectTimeout(Duration.ofSeconds(4));
-        requestFactory.setReadTimeout(Duration.ofSeconds(12));
+        requestFactory.setConnectTimeout(Duration.ofMillis(CONNECT_TIMEOUT_MS));
+        requestFactory.setReadTimeout(Duration.ofMillis(READ_TIMEOUT_MS));
 
         this.restClient = restClientBuilder
                 .baseUrl("https://openrouter.ai/api/v1")
@@ -44,12 +50,23 @@ public class ClasificadorMotivoCita {
     }
 
     public Optional<String> clasificar(String motivo, List<String> especialidadesPermitidas) {
+        long inicioSolicitud = System.nanoTime();
+        LOGGER.info("Clasificando motivo. apiKeyConfigurada={}, modelo={}, longitudMotivo={}, "
+                        + "especialidades={}, connectTimeoutMs={}, readTimeoutMs={}",
+                apiKey != null && !apiKey.isBlank(), model,
+                motivo == null ? 0 : motivo.length(),
+                especialidadesPermitidas == null ? 0 : especialidadesPermitidas.size(),
+                CONNECT_TIMEOUT_MS, READ_TIMEOUT_MS);
+
         if (apiKey == null || apiKey.isBlank()) {
-            LOGGER.warn("OpenRouter no se llamó: OPENROUTER_API_KEY no está configurada. Se usará selección manual.");
+            LOGGER.warn("OpenRouter NO se llamó: falta la propiedad openrouter.api-key "
+                    + "(variable de entorno OPENROUTER_API_KEY). Sin clave no hay recomendación automática; "
+                    + "se usará selección manual. Modelo configurado={}", model);
             return Optional.empty();
         }
         if (especialidadesPermitidas == null || especialidadesPermitidas.isEmpty()) {
-            LOGGER.warn("OpenRouter no se llamó: no hay especialidades disponibles para clasificar el motivo.");
+            LOGGER.warn("OpenRouter NO se llamó: no hay especialidades disponibles para clasificar el motivo. "
+                    + "Duración={} ms", duracionMs(inicioSolicitud));
             return Optional.empty();
         }
 
@@ -60,7 +77,6 @@ public class ClasificadorMotivoCita {
                 + "Especialidades permitidas:\n- " + listaEspecialidades
                 + "\n\nMotivo: " + motivo;
 
-        long inicioSolicitud = System.nanoTime();
         LOGGER.info("Enviando motivo a OpenRouter. Modelo={}, especialidades disponibles={}",
                 model, especialidadesPermitidas.size());
         try {
@@ -115,17 +131,32 @@ public class ClasificadorMotivoCita {
             }
             return especialidadEncontrada;
         } catch (RestClientResponseException ex) {
-            LOGGER.warn("OpenRouter respondió con HTTP {}. Modelo={}, duración={} ms; se usará selección manual.",
-                    ex.getStatusCode().value(), model, duracionMs(inicioSolicitud));
+            // El cuerpo suele indicar si el modelo no existe, la clave fue rechazada
+            // o se agotó el limite. Se acorta y se quitan saltos de linea para el log.
+            LOGGER.warn("OpenRouter respondió con HTTP {}. Modelo={}, duración={} ms, detalle={}; "
+                    + "se usará selección manual.",
+                    ex.getStatusCode().value(), model, duracionMs(inicioSolicitud),
+                    resumir(ex.getResponseBodyAsString()));
             return Optional.empty();
         } catch (RestClientException ex) {
             // Una caída o límite del proveedor no debe impedir solicitar la cita:
             // el controlador ofrecerá la selección manual de especialidad.
-            LOGGER.warn("Falló la conexión o lectura de OpenRouter. Modelo={}, tipo de error={}, duración={} ms; "
-                    + "se usará selección manual.",
-                    model, ex.getClass().getSimpleName(), duracionMs(inicioSolicitud));
+            LOGGER.warn("Falló la conexión o lectura de OpenRouter. Modelo={}, tipo de error={}, "
+                    + "mensaje={}, duración={} ms; se usará selección manual.",
+                    model, ex.getClass().getSimpleName(), resumir(ex.getMessage()),
+                    duracionMs(inicioSolicitud));
             return Optional.empty();
         }
+    }
+
+    private String resumir(String texto) {
+        if (texto == null || texto.isBlank()) {
+            return "(sin detalle)";
+        }
+        String limpio = texto.replaceAll("\\s+", " ").trim();
+        return limpio.length() > MAX_DETALLE_LOG
+                ? limpio.substring(0, MAX_DETALLE_LOG) + "..."
+                : limpio;
     }
 
     private long duracionMs(long inicioSolicitud) {

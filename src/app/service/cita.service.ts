@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, timeout } from 'rxjs';
 import { API_URL } from '../config/api.config';
 import { Cita, ClasificacionMotivoCita, CrearCita, EstadoCita, HorarioDisponible } from '../models/cita.model';
 
@@ -14,7 +14,9 @@ export class CitaService {
   }
 
   clasificarMotivo(motivo: string): Observable<ClasificacionMotivoCita> {
-    return this.http.post<ClasificacionMotivoCita>(`${this.url}/clasificar-motivo`, { motivo });
+    // Sin un limite, un proveedor lento deja el boton en "Analizando…" para siempre.
+    return this.http.post<ClasificacionMotivoCita>(`${this.url}/clasificar-motivo`, { motivo })
+      .pipe(timeout(15000));
   }
 
   listarDisponibilidad(fecha: string, cantidadMascotas: number, especialidad: string): Observable<HorarioDisponible[]> {

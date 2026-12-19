@@ -11,6 +11,10 @@ import { PanelFotoMascotaComponent } from './components/panel-foto-mascota/panel
 import { DatosMascotaClienteComponent } from './components/datos-mascota-cliente/datos-mascota-cliente.component';
 import { HistorialMascotaComponent } from './components/historial-mascota/historial-mascota.component';
 import { MascotaNoEncontradaComponent } from './components/mascota-no-encontrada/mascota-no-encontrada.component';
+import { FacturasMascotaComponent } from '../ficha-clinica/components/facturas-mascota/facturas-mascota.component';
+import { BotonExportarComponent } from '../../utils/boton-exportar/boton-exportar.component';
+import { FormatoReporte } from '../../models/reportes.model';
+import { ReportesService } from '../../service/reportes.service';
 
 @Component({
   selector: 'app-detalle-mascota',
@@ -20,7 +24,9 @@ import { MascotaNoEncontradaComponent } from './components/mascota-no-encontrada
     PanelFotoMascotaComponent,
     DatosMascotaClienteComponent,
     HistorialMascotaComponent,
-    MascotaNoEncontradaComponent
+    FacturasMascotaComponent,
+    MascotaNoEncontradaComponent,
+    BotonExportarComponent
   ],
   templateUrl: './detalle-mascota.component.html'
 })
@@ -29,12 +35,14 @@ export class DetalleMascotaComponent implements OnInit {
   mascota?: Mascota;
   historial: TratamientoDetalle[] = [];
   mensajeError = 'No encontramos ninguna mascota registrada.';
+  mensajeReporte = '';
   cargando = true;
 
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private mascotaService = inject(MascotaService);
   private tratamientoService = inject(TratamientoService);
+  private reportesService = inject(ReportesService);
 
   ngOnInit(): void {
     const params = this.route.snapshot.queryParamMap;
@@ -50,6 +58,17 @@ export class DetalleMascotaComponent implements OnInit {
     this.cargarMascota(Number(idParam));
   }
 
+  /** Descarga el historial de la mascota; el backend valida la propiedad del cliente. */
+  exportarHistorial(formato: FormatoReporte): void {
+    if (!this.mascota?.id) {
+      return;
+    }
+    this.mensajeReporte = '';
+    this.reportesService.descargarHistorial(this.mascota.id, formato).subscribe({
+      error: (error: Error) => { this.mensajeReporte = error.message; }
+    });
+  }
+
   private cargarMascota(id: number): void {
     this.mascotaService.obtenerMascotaPorId(id).pipe(
       mergeMap(mascota =>
@@ -63,7 +82,14 @@ export class DetalleMascotaComponent implements OnInit {
         this.historial = historial;
         this.cargando = false;
       },
-      error: () => this.router.navigate(['/error'])
+      error: (err) => {
+        // 404: la mascota no existe (o no es del cliente); se muestra el
+        // mensaje en pantalla en lugar de la página de error genérica.
+        this.mensajeError = err?.status === 404
+          ? 'No encontramos ninguna mascota registrada.'
+          : 'No se pudo cargar la información de la mascota.';
+        this.cargando = false;
+      }
     });
   }
 

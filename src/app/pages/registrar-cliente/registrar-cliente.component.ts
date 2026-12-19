@@ -22,6 +22,7 @@ import { EncabezadoRegistrarClienteComponent } from './components/encabezado-reg
 export class RegistrarClienteComponent implements OnInit {
   veterinario?: Veterinario;
   veterinarioId = 0;
+  errorMessage = '';
 
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -38,11 +39,14 @@ export class RegistrarClienteComponent implements OnInit {
   }
 
   onGuardar(dueno: Dueno): void {
+    this.errorMessage = '';
     this.duenoService.crearDueno(dueno).subscribe({
       next: (nuevoDueno) => this.router.navigate(['/veterinario/mascotas/registrar-mascota', nuevoDueno.id], {
         queryParams: { veterinarioId: this.veterinarioId }
       }),
-      error: () => this.router.navigate(['/error'])
+      error: (err) => {
+        this.errorMessage = err?.error?.message ?? 'No se pudo registrar el cliente. Intente nuevamente.';
+      }
     });
   }
 

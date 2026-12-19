@@ -6,6 +6,11 @@
   <main class="flex-1">
     <div class="max-w-container-max mx-auto px-gutter py-stack-lg">
       <app-encabezado-registrar-veterinario></app-encabezado-registrar-veterinario>
+      @if (errorMessage) {
+        <div role="alert" class="mb-6 rounded-lg border border-error bg-error-container px-4 py-3 font-body-md text-body-md text-on-error-container">
+          {{ errorMessage }}
+        </div>
+      }
       <app-formulario-registrar-veterinario
         (guardar)="onGuardar($event)"
         (cancelar)="onCancelar()"

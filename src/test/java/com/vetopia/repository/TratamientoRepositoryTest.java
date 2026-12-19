@@ -51,46 +51,46 @@ public class TratamientoRepositoryTest {
         Mascota mascota = mascotaRepository.save(new Mascota(
                 null, "Firulais", DominioEspecie.PERRO, "Mestizo", 2.0,
                 DominioSexo.MACHO, null, 8.5, "Cafe", LocalDate.of(2025, 1, 1),
-                dueno, DominioEstado.ACTIVO, new ArrayList<>()));
+                null, dueno, DominioEstado.ACTIVO, new ArrayList<>()));
 
         Veterinario veterinario = veterinarioRepository.save(new Veterinario(
                 "5001", "clave123", "veterinario@vetopia.com", "Cirugia", 0,
                 "Veterinario de Prueba", DominioEstado.ACTIVO, null));
 
         Droga antibiotico = drogaRepository.save(new Droga(
-                "Antibiotico", 10.0, 20.0, 100, 0));
+                "Antibiotico", 10L, 20L, 100, 0));
         Droga analgesico = drogaRepository.save(new Droga(
-                "Analgesico", 5.0, 8.0, 100, 0));
+                "Analgesico", 5L, 8L, 100, 0));
 
         // 2. Crear tres tratamientos: dos recientes con el mismo medicamento
         // y uno anterior con un medicamento diferente.
         tratamientoRepository.save(new Tratamiento(
                 LocalDate.of(2026, 1, 10), mascota, veterinario, antibiotico,
-                "Tratamiento antibiotico 1", "Descripcion 1", true));
+                "Tratamiento antibiotico 1", "Descripcion 1", true, 20L));
         tratamientoRepository.save(new Tratamiento(
                 LocalDate.of(2026, 2, 10), mascota, veterinario, antibiotico,
-                "Tratamiento antibiotico 2", "Descripcion 2", true));
+                "Tratamiento antibiotico 2", "Descripcion 2", true, 20L));
         tratamientoRepository.save(new Tratamiento(
                 LocalDate.of(2025, 12, 15), mascota, veterinario, analgesico,
-                "Tratamiento analgesico", "Descripcion 3", true));
+                "Tratamiento analgesico", "Descripcion 3", true, 8L));
     }
 
     @Test
     public void TratamientoRepository_sumVentasAplicadas_ReturnsTotalVentas() {
         // Act
-        double resultado = tratamientoRepository.sumVentasAplicadas();
+        long resultado = tratamientoRepository.sumVentasAplicadas();
 
         // Assert: (20 * 2) + 8
-        Assertions.assertThat(resultado).isEqualTo(48.0);
+        Assertions.assertThat(resultado).isEqualTo(48L);
     }
 
     @Test
     public void TratamientoRepository_sumGananciasAplicadas_ReturnsTotalGanancias() {
         // Act
-        double resultado = tratamientoRepository.sumGananciasAplicadas();
+        long resultado = tratamientoRepository.sumGananciasAplicadas();
 
         // Assert: ((20 - 10) * 2) + (8 - 5)
-        Assertions.assertThat(resultado).isEqualTo(23.0);
+        Assertions.assertThat(resultado).isEqualTo(23L);
     }
 
     @Test

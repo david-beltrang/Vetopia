@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="560" viewBox="0 0 900 560" role="img" aria-label="Diagrama de clases de notificaciones por correo">
+  <rect width="900" height="560" fill="#ffffff"/>
+  <text x="24" y="34" font-family="Arial, sans-serif" font-size="18" font-weight="bold" fill="#0f3d2e">Fase 3 — Notificaciones por correo</text>
+  <text x="24" y="56" font-family="Arial, sans-serif" font-size="12" fill="#555">PUBLICAR (transacción) → AFTER_COMMIT → @Async → enviar → bitácora</text>
+
+  <g font-family="Arial, sans-serif" font-size="12">
+    <rect x="24" y="80" width="210" height="120" rx="6" fill="#e8faf2" stroke="#006c52"/>
+    <text x="36" y="102" font-weight="bold">MascotaServiceImpl / TratamientoServiceImpl / FacturacionServiceImpl</text>
+    <text x="36" y="124">+ publicar evento (save)</text>
+    <text x="36" y="144">+ @Transactional</text>
+    <text x="36" y="164">sin envío de correo aquí</text>
+    <text x="36" y="184">sin fallbackExecution</text>
+
+    <rect x="300" y="80" width="190" height="120" rx="6" fill="#e8faf2" stroke="#006c52"/>
+    <text x="312" y="102" font-weight="bold">NotificacionEventListener</text>
+    <text x="312" y="124">+ alRegistrarMascota(e)</text>
+    <text x="312" y="144">+ alAplicarTratamiento(e)</text>
+    <text x="312" y="164">+ alDarDeAlta(e)</text>
+    <text x="312" y="184">errores nunca se propagan</text>
+
+    <rect x="556" y="80" width="320" height="120" rx="6" fill="#e8faf2" stroke="#006c52"/>
+    <text x="568" y="102" font-weight="bold">NotificacionService (orquestación)</text>
+    <text x="568" y="124">+ notificarMascotaRegistrada(id)</text>
+    <text x="568" y="144">+ notificarTratamiento(id, mascotaId)</text>
+    <text x="568" y="164">+ notificarAlta(mascotaId, facturaId)</text>
+    <text x="568" y="184">+ reintentar(id) / listar(...)</text>
+
+    <rect x="24" y="250" width="200" height="110" rx="6" fill="#f3f4f6" stroke="#6b7280"/>
+    <text x="36" y="272" font-weight="bold">ContextoCorreoService</text>
+    <text x="36" y="294">@Transactional(readOnly)</text>
+    <text x="36" y="314">JOIN FETCH mascota → dueño</text>
+    <text x="36" y="334">y tratamiento → droga</text>
+
+    <rect x="248" y="250" width="200" height="110" rx="6" fill="#f3f4f6" stroke="#6b7280"/>
+    <text x="260" y="272" font-weight="bold">PlantillaCorreoService</text>
+    <text x="260" y="294">renderizar(tipo, contexto)</text>
+    <text x="260" y="314">html/* y texto/*</text>
+    <text x="260" y="334">th:text (sin th:utext)</text>
+
+    <rect x="472" y="250" width="180" height="110" rx="6" fill="#f3f4f6" stroke="#6b7280"/>
+    <text x="484" y="272" font-weight="bold">EmailService</text>
+    <text x="484" y="294">enviar(MensajeCorreo)</text>
+    <text x="484" y="314">texto + HTML + logo cid</text>
+    <text x="484" y="334">adjunto factura PDF</text>
+
+    <rect x="676" y="250" width="200" height="110" rx="6" fill="#f3f4f6" stroke="#6b7280"/>
+    <text x="688" y="272" font-weight="bold">ReintentoNotificacionesJob</text>
+    <text x="688" y="294">@Scheduled(fixedDelayString)</text>
+    <text x="688" y="314">FALLIDO con intentos &lt; 3</text>
+    <text x="688" y="334">creadas en últimas 24 h</text>
+
+    <rect x="120" y="414" width="300" height="116" rx="6" fill="#fff7ed" stroke="#ea580c"/>
+    <text x="132" y="436" font-weight="bold">NotificacionEmail</text>
+    <text x="132" y="456">id, tipo, estado, destinatario, asunto</text>
+    <text x="132" y="476">mascotaId (referencia lógica, sin FK)</text>
+    <text x="132" y="496">referenciaId, fechaCreación/Envío</text>
+    <text x="132" y="516">intentos, mensajeError (máx. 500)</text>
+
+    <rect x="486" y="414" width="290" height="116" rx="6" fill="#fff7ed" stroke="#ea580c"/>
+    <text x="498" y="436" font-weight="bold">Enums</text>
+    <text x="498" y="458">TipoNotificacion: MASCOTA_REGISTRADA,</text>
+    <text x="498" y="476">TRATAMIENTO_APLICADO, MASCOTA_ALTA</text>
+    <text x="498" y="498">EstadoNotificacion: PENDIENTE, ENVIADO,</text>
+    <text x="498" y="516">FALLIDO, OMITIDO</text>
+
+    <path d="M234 140 L300 140" stroke="#006c52" stroke-width="1.5" marker-end="url(#f)"/>
+    <path d="M490 140 L556 140" stroke="#006c52" stroke-width="1.5" marker-end="url(#f)"/>
+    <path d="M716 200 L124 298" stroke="#6b7280" stroke-width="1.5" marker-end="url(#g)"/>
+    <path d="M124 305 L124 414" stroke="#ea580c" stroke-width="1.5" marker-end="url(#h)"/>
+    <path d="M636 305 L416 414" stroke="#ea580c" stroke-width="1.5" marker-end="url(#h)"/>
+    <path d="M776 360 L776 414" stroke="#ea580c" stroke-width="1.5" marker-end="url(#h)"/>
+  </g>
+  <defs>
+    <marker id="f" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#006c52"/></marker>
+    <marker id="g" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#6b7280"/></marker>
+    <marker id="h" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="#ea580c"/></marker>
+  </defs>
+</svg>

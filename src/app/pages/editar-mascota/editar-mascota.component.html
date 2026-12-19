@@ -7,6 +7,12 @@
         <!-- Título y subtítulo -->
         <app-encabezado-editar-mascota></app-encabezado-editar-mascota>
 
+        @if (errorMessage) {
+            <div role="alert" class="mb-6 rounded-lg border border-error bg-error-container px-4 py-3 font-body-md text-body-md text-on-error-container">
+                {{ errorMessage }}
+            </div>
+        }
+
         @if (cargando) {
             <app-cargando-mascota></app-cargando-mascota>
         } @else if (mascota) {
