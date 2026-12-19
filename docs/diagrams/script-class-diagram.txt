@@ -10,8 +10,8 @@ direction TB
 	    +actualizarVeterinario(veterinario: Veterinario)
 	    +cambiarEstadoVeterinario(id: int, estado: String)
 	    +generarDashboard() : Dashboard
-	    +calcularVentasTotales() : float
-	    +calcularGananciasTotales() : float
+	    +calcularVentasTotales() : long
+	    +calcularGananciasTotales() : long
 	    +obtenerTop3Tratamientos() : List~Droga~
     }
 
@@ -53,18 +53,25 @@ direction TB
 
     class Tratamiento {
 	    -id: int
-	    -fecha: Date
+	    -fecha: LocalDate
+	    -titulo: String
+	    -descripcion: String
+	    -completado: boolean
+	    -precioUnitario: Long
+	    -factura: Factura
 	    +crear()
 	    +consultarDetalle()
+	    +estaFacturado() : boolean
     }
 
     class Droga {
 	    -id: int
 	    -nombre: String
-	    -precioCompra: float
-	    -precioVenta: float
+	    -precioCompra: Long
+	    -precioVenta: Long
 	    -unidadesDisponibles: int
 	    -unidadesVendidas: int
+	    -umbralMinimo: int
 	    +actualizarInventario(unidades: int)
 	    +venderUnidad()
 	    +hayDisponibilidad() : boolean
@@ -73,10 +80,201 @@ direction TB
     }
 
     class Mascota {
+	    -id: int
+	    -nombre: String
+	    -especie: Especie
+	    -raza: String
+	    -edad: double
+	    -sexo: Sexo
+	    -imagen: String
+	    -pesoKg: double
+	    -color: String
+	    -fechaIngreso: LocalDate
+	    -fechaAlta: LocalDate
+	    -estado: Estado
+	    +getDuenoId() : Long
+	    +tieneImagen() : boolean
+	    +obtenerEdadDescripcion() : String
     }
+
+    class Factura {
+	    -id: Long
+	    -mascota: Mascota
+	    -fechaEmision: LocalDate
+	    -diasEstadia: int
+	    -tarifaDiaria: Long
+	    -subtotalEstadia: Long
+	    -subtotalTratamientos: Long
+	    -total: Long
+	    -tratamientos: List~Tratamiento~
+	    +calcularTotal() : Long
+    }
+
+    class ConfiguracionClinica {
+	    -id: Long
+	    -tarifaDiaria: Long
+	    +obtenerTarifaDiaria() : Long
+	    +actualizarTarifaDiaria(tarifa: Long)
+    }
+
+
+    class NotificacionEmail {
+        -id: Long
+        -tipo: TipoNotificacion
+        -estado: EstadoNotificacion
+        -destinatario: String "nullable"
+        -asunto: String
+        -mascotaId: Long "referencia lógica, sin FK"
+        -mascotaNombre: String
+        -referenciaId: Long "tratamiento o factura"
+        -fechaCreacion: LocalDateTime
+        -fechaEnvio: LocalDateTime "nullable"
+        -intentos: int
+        -mensajeError: String "nullable, máx. 500"
+    }
+
+    class TipoNotificacion {
+        MASCOTA_REGISTRADA
+        TRATAMIENTO_APLICADO
+        MASCOTA_ALTA
+    }
+
+    class EstadoNotificacion {
+        PENDIENTE
+        ENVIADO
+        FALLIDO
+        OMITIDO
+    }
+
+    class NotificacionService {
+        +notificarMascotaRegistrada(mascotaId: Long)
+        +notificarTratamiento(tratamientoId: Long, mascotaId: Long)
+        +notificarAlta(mascotaId: Long, facturaId: Long)
+        +reintentar(id: Long) : NotificacionDTO
+        +listar(pagina: int, tamano: int, estado: EstadoNotificacion, tipo: TipoNotificacion) : PaginaDTO
+    }
+
+    class NotificacionEventListener {
+        +alRegistrarMascota(evento: MascotaRegistradaEvent)
+        +alAplicarTratamiento(evento: TratamientoAplicadoEvent)
+        +alDarDeAlta(evento: MascotaDadaDeAltaEvent)
+    }
+
+    class EmailService {
+        +enviar(mensaje: MensajeCorreo)
+    }
+
+    class ReporteTabular {
+        -titulo: String
+        -subtitulo: String
+        -datos: List~Dato~
+        -secciones: List~SeccionReporte~
+        -generadoEn: LocalDateTime
+    }
+
+    class SeccionReporte {
+        -titulo: String
+        -columnas: List~ColumnaReporte~
+        -filas: List~Object~
+        -filaTotales: List~Object~
+        -filasResaltadas: Set~Integer~
+        -mensajeVacio: String
+        +vacia(titulo, columnas, mensaje) : SeccionReporte
+    }
+
+    class ColumnaReporte {
+        -titulo: String
+        -tipo: TipoColumna
+    }
+
+    class Dato {
+        -etiqueta: String
+        -valor: Object
+        +texto(etiqueta, valor) : Dato
+        +moneda(etiqueta, valor) : Dato
+    }
+
+    class ArchivoGenerado {
+        -nombre: String
+        -contentType: String
+        -contenido: byte[]
+    }
+
+    class GeneradorReporte {
+        <<interface>>
+        +formato() : FormatoReporte
+        +generar(reporte: ReporteTabular) : byte[]
+    }
+
+    class GeneradorReporteFactory {
+        +obtener(formato: FormatoReporte) : GeneradorReporte
+    }
+
+    class PdfGeneradorReporte {
+        +generar(reporte: ReporteTabular) : byte[]
+    }
+
+    class ExcelGeneradorReporte {
+        +generar(reporte: ReporteTabular) : byte[]
+    }
+
+    class ReporteService {
+        +generarHistorial(mascotaId: Long, formato: FormatoReporte) : ArchivoGenerado
+        +generarVentas(mes: Integer, anio: Integer, formato: FormatoReporte) : ArchivoGenerado
+        +generarInventario(formato: FormatoReporte) : ArchivoGenerado
+    }
+
+    class HistorialMascotaReporteBuilder {
+        +construir(mascotaId: Long) : ReporteTabular
+    }
+
+    class VentasReporteBuilder {
+        +construir(mes: Integer, anio: Integer) : ReporteTabular
+    }
+
+    class InventarioReporteBuilder {
+        +construir() : ReporteTabular
+    }
+
+    class EstadisticasVentasService {
+        <<interface>>
+        +ventasEntre(inicio: LocalDate, fin: LocalDate) : long
+        +gananciasEntre(inicio: LocalDate, fin: LocalDate) : long
+    }
+
+    class ReporteRestController {
+        +descargarHistorial(id: Long, formato: String) : ResponseEntity~byte[]~
+        +descargarVentas(mes: Integer, anio: Integer, formato: String) : ResponseEntity~byte[]~
+        +descargarInventario(formato: String) : ResponseEntity~byte[]~
+    }
+
+
+    NotificacionEmail --> TipoNotificacion :tipo
+    NotificacionEmail --> EstadoNotificacion :estado
+    NotificacionService --> NotificacionEmail :guarda
+    NotificacionService --> EmailService :envía
+    NotificacionEventListener --> NotificacionService :AFTER_COMMIT + @Async
 
     Administrador "1" -- "0..*" Veterinario : gestiona
     Dueno "1" *-- "0..*" Mascota : posee
     Veterinario "1" -- "0..*" Tratamiento : realiza
     Mascota "1" -- "0..*" Tratamiento : recibe
     Tratamiento "0..*" -- "1" Droga : utiliza
+    Mascota "1" -- "0..*" Factura : genera
+    Factura "1" -- "0..*" Tratamiento : factura
+    ConfiguracionClinica "1" ..> Factura : "tarifa vigente al emitir"
+    ReporteTabular "1" *-- "0..*" SeccionReporte : contiene
+    ReporteTabular "1" *-- "0..*" Dato : resume
+    SeccionReporte "1" *-- "1..*" ColumnaReporte : describe
+    GeneradorReporte <|.. PdfGeneradorReporte
+    GeneradorReporte <|.. ExcelGeneradorReporte
+    GeneradorReporteFactory ..> GeneradorReporte : crea
+    ReporteRestController ..> ReporteService : invoca
+    ReporteService ..> GeneradorReporteFactory : usa
+    ReporteService ..> HistorialMascotaReporteBuilder : usa
+    ReporteService ..> VentasReporteBuilder : usa
+    ReporteService ..> InventarioReporteBuilder : usa
+    ReporteService ..> ArchivoGenerado : devuelve
+    VentasReporteBuilder ..> EstadisticasVentasService : comparte totales
+    HistorialMascotaReporteBuilder ..> Mascota : consulta
+    InventarioReporteBuilder ..> Droga : consulta

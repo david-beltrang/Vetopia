@@ -1,0 +1,89 @@
+<!-- Tarjeta de alertas de inventario del dashboard administrativo. -->
+<section class="bg-white rounded-2xl border border-[#e0e3e5] p-6 card-shadow" data-purpose="inventory-alerts">
+  <div class="flex items-center justify-between pb-5 border-b border-[#e0e3e5]">
+    <div>
+      <h2 class="text-lg font-bold text-[#191c1e] tracking-tight">Alertas de inventario</h2>
+      <p class="text-xs text-[#58605f] mt-0.5">Medicamentos por debajo de su umbral mínimo</p>
+    </div>
+    <span
+      [class]="alertas.length > 0
+        ? 'inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider bg-red-50 text-red-700'
+        : 'inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider bg-[#e8faf2] text-[#006c52]'">
+      <span class="material-symbols-outlined text-xs">inventory_2</span>
+      {{ alertas.length }} en alerta
+    </span>
+  </div>
+
+  @if (mensajeGeneral) {
+    <p
+      [class]="mensajeGeneralEsError
+        ? 'mt-4 rounded-lg px-4 py-2 text-sm bg-red-50 text-red-700'
+        : 'mt-4 rounded-lg px-4 py-2 text-sm bg-[#e8faf2] text-[#006c52]'">
+      {{ mensajeGeneral }}
+    </p>
+  }
+
+  @if (cargando) {
+    <p class="text-sm text-center text-[#58605f] py-8">Cargando alertas...</p>
+  } @else if (error) {
+    <p class="text-sm text-center text-red-600 py-8">No se pudieron cargar las alertas de inventario.</p>
+  } @else if (alertas.length === 0) {
+    <p class="text-sm text-center text-[#58605f] py-8">Inventario en buen estado.</p>
+  } @else {
+    <div class="overflow-x-auto mt-5">
+      <form [formGroup]="formulariosUmbral">
+        <table class="w-full text-left text-sm">
+          <thead>
+            <tr class="text-xs uppercase tracking-wider text-[#58605f] border-b border-[#e0e3e5]">
+              <th class="py-3 pr-4">Medicamento</th>
+              <th class="py-3 pr-4 text-right">Disponibles</th>
+              <th class="py-3 pr-4 text-right">Consumo 30 días</th>
+              <th class="py-3 pr-4 text-right">Sugerido</th>
+              <th class="py-3 pr-4 text-right">Umbral</th>
+              <th class="py-3 text-right">Acción</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (alerta of alertas; track alerta.medicamentoId) {
+              <tr class="border-b border-[#eef0f1] last:border-0">
+                <td class="py-3 pr-4 font-semibold text-[#191c1e]">{{ alerta.nombre }}</td>
+                <td class="py-3 pr-4 text-right font-semibold text-red-700">{{ alerta.unidadesDisponibles }}</td>
+                <td class="py-3 pr-4 text-right text-[#58605f]">{{ alerta.consumoUltimos30Dias }}</td>
+                <td class="py-3 pr-4 text-right text-[#006c52] font-semibold">
+                  {{ alerta.cantidadSugeridaReabastecer }}
+                </td>
+                <td class="py-3 pr-4">
+                  <div class="flex justify-end">
+                    <input
+                      type="number"
+                      min="0"
+                      class="w-24 px-3 py-2 rounded border border-outline-variant text-right focus:outline-none focus:ring-2 focus:ring-primary"
+                      [formControlName]="alerta.medicamentoId.toString()" />
+                  </div>
+                  @if (obtenerControl(alerta.medicamentoId)?.invalid && obtenerControl(alerta.medicamentoId)?.touched) {
+                    <p class="text-xs text-red-600 text-right mt-1">Use un valor mayor o igual a 0.</p>
+                  }
+                </td>
+                <td class="py-3 text-right">
+                  <button
+                    type="button"
+                    class="rounded-full bg-primary px-4 py-2 font-button text-xs uppercase tracking-wider disabled:opacity-50"
+                    [disabled]="obtenerControl(alerta.medicamentoId)?.invalid || guardandoId === alerta.medicamentoId"
+                    (click)="guardarUmbral(alerta)">
+                    Guardar
+                  </button>
+                  @if (mensajeExito(alerta.medicamentoId)) {
+                    <p class="text-xs text-[#006c52] mt-1">{{ mensajeExito(alerta.medicamentoId) }}</p>
+                  }
+                  @if (mensajeError(alerta.medicamentoId)) {
+                    <p class="text-xs text-red-600 mt-1">{{ mensajeError(alerta.medicamentoId) }}</p>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </form>
+    </div>
+  }
+</section>

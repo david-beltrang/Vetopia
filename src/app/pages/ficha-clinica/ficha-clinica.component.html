@@ -1,0 +1,91 @@
+<!-- CONTENIDO PRINCIPAL: ficha clínica de la mascota -->
+<div class="tema-portal flex min-h-screen flex-col bg-background text-on-background font-body-md">
+<app-header-veterinario [veterinario]="veterinario" [veterinarioId]="veterinarioId"></app-header-veterinario>
+
+<main class="flex-grow w-full max-w-container-max mx-auto px-gutter py-stack-lg">
+
+    @if (cargando) {
+    <!-- Loading state -->
+    <div class="flex items-center justify-center py-20">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+    </div>
+    } @else if (mascotaSeleccionada) {
+    <section>
+        <!-- Encabezado de la sección: título y panel de estado -->
+        <div class="flex flex-wrap items-center justify-between gap-stack-md mb-stack-lg">
+            <div>
+                <h1 class="font-headline-xl text-headline-xl text-on-surface mb-2">
+                    Ficha Clínica: {{ mascotaSeleccionada.nombre }}
+                </h1>
+                <p class="font-body-lg text-body-lg text-on-surface-variant">
+                    Registro médico completo y vinculación de propietario.
+                </p>
+            </div>
+            <!-- Panel de estado del paciente -->
+            <app-estado-paciente
+                [mascota]="mascotaSeleccionada"
+                (estadoCambiado)="onEstadoCambiado($event)">
+            </app-estado-paciente>
+        </div>
+
+        <!-- Tarjetas de información: datos de la mascota y propietario lado a lado -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-stack-lg items-stretch mb-stack-lg">
+            <!-- Tarjeta de datos de la mascota -->
+            <app-datos-mascota
+                [mascota]="mascotaSeleccionada">
+            </app-datos-mascota>
+
+            <!-- Tarjeta de propietario -->
+            <app-datos-propietario
+                [propietario]="propietarioSeleccionado">
+            </app-datos-propietario>
+        </div>
+
+        <!-- Historial médico cronológico -->
+        <app-historial-medico [historial]="historialSeleccionado"></app-historial-medico>
+
+        <!-- Exportación del historial clínico -->
+        <div class="mt-stack-lg">
+          <app-boton-exportar etiqueta="Historial clínico"
+            (exportar)="exportarHistorial($event)"></app-boton-exportar>
+          @if (mensajeReporte) {
+            <p class="mt-2 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-700" role="alert">{{ mensajeReporte }}</p>
+          }
+        </div>
+
+        <!-- Cuenta de hospitalización y alta facturada -->
+        <app-cuenta-mascota
+            class="block mt-stack-lg"
+            [mascotaId]="mascotaSeleccionada.id ?? 0"
+            [mascotaActiva]="mascotaSeleccionada.estado === 'Activo'"
+            (altaEmitida)="onAltaEmitida($event)">
+        </app-cuenta-mascota>
+
+        <!-- Facturas emitidas anteriormente -->
+        <app-facturas-mascota
+            class="block mt-stack-lg"
+            [mascotaId]="mascotaSeleccionada.id ?? 0">
+        </app-facturas-mascota>
+    </section>
+
+    } @else {
+    <!-- Panel de error: mascota no encontrada -->
+    <section class="bg-surface-container-lowest rounded-xl border border-surface-container-highest shadow-[0px_10px_30px_rgba(0,0,0,0.04)] p-stack-lg text-center">
+        <span class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-surface-container-high">
+            <span class="material-symbols-outlined text-[32px] text-outline" style="font-variation-settings: 'FILL' 0;">search_off</span>
+        </span>
+        <h1 class="font-headline-lg text-headline-lg text-on-surface mb-2">Mascota no encontrada</h1>
+        <p class="max-w-xl mx-auto font-body-lg text-body-lg text-on-surface-variant mb-8">
+            {{ mensajeError || 'No encontramos ninguna mascota registrada.' }}
+        </p>
+        <a class="inline-flex items-center gap-2 rounded-full bg-primary-container px-6 py-3 font-button text-button uppercase text-on-primary-container transition-colors hover:bg-primary hover:text-on-primary"
+           (click)="navigateToMascotas()">
+            Ver mis mascotas
+            <span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 0;">arrow_forward</span>
+        </a>
+    </section>
+}
+</main>
+
+<app-footer-portal></app-footer-portal>
+</div>

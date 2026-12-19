@@ -1,0 +1,92 @@
+<div class="tema-portal flex min-h-screen flex-col bg-background text-on-background font-body-md">
+  <app-header-cliente [duenoId]="duenoId" seccionActiva="cuentas"></app-header-cliente>
+
+  <main class="flex-grow w-full max-w-container-max mx-auto px-gutter py-stack-lg">
+    <div class="mb-stack-lg">
+      <a class="inline-flex items-center gap-2 font-button text-button uppercase text-on-surface-variant hover:text-primary cursor-pointer"
+         (click)="volver()">
+        <span class="material-symbols-outlined">arrow_back</span>
+        Volver a Mis Cuentas
+      </a>
+    </div>
+
+    @if (cargando) {
+      <p class="py-10 text-center font-body-md text-on-surface-variant">Cargando la cuenta...</p>
+    } @else if (error || !cuenta) {
+      <p class="py-10 text-center font-body-md text-red-600">No se pudo cargar la cuenta de cobro.</p>
+    } @else {
+      <section class="bg-surface-container-lowest rounded-xl border border-surface-container-highest shadow-sm p-stack-lg">
+        <div class="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 class="font-headline-lg text-headline-lg text-on-surface">Cuenta de cobro Nro. {{ cuenta.facturaId }}</h1>
+            <p class="mt-1 font-body-md text-body-md text-on-surface-variant">
+              {{ cuenta.mascotaNombre }} · Emitida el {{ cuenta.fechaEmision | date: 'dd/MM/yyyy' }}
+            </p>
+          </div>
+          @switch (cuenta.estadoCobro) {
+            @case ('PAGADA') { <span class="rounded-full bg-[#e8faf2] px-4 py-2 text-sm font-bold text-[#006c52]">Pagada</span> }
+            @case ('ENVIADA') { <span class="rounded-full bg-blue-50 px-4 py-2 text-sm font-bold text-blue-700">Recibida</span> }
+            @default { <span class="rounded-full bg-amber-50 px-4 py-2 text-sm font-bold text-amber-700">Pendiente</span> }
+          }
+        </div>
+
+        @if (cuenta.duenoCorreo && cuenta.estadoCobro !== 'PAGADA') {
+          <p class="mt-3 font-body-md text-body-md text-on-surface-variant">
+            Recibiste la cuenta de cobro en <strong>{{ cuenta.duenoCorreo }}</strong>.
+          </p>
+        }
+
+        @if (mensajeError) {
+          <p class="mt-4 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-700" role="alert">{{ mensajeError }}</p>
+        }
+
+        <div class="mt-6 max-w-md ml-auto space-y-2 rounded-xl bg-surface-container-low p-5">
+          <p class="flex justify-between font-body-md">
+            <span>Dueño</span><strong>{{ cuenta.duenoNombre || '-' }}</strong>
+          </p>
+          <p class="flex justify-between font-body-md">
+            <span>Correo</span><strong>{{ cuenta.duenoCorreo || '-' }}</strong>
+          </p>
+          <p class="flex justify-between border-t border-outline-variant pt-2 font-headline-sm text-headline-sm">
+            <span>Total</span>
+            <span>{{ cuenta.total | currency: 'COP' : 'symbol' : '1.0-0' }}</span>
+          </p>
+          @if (cuenta.estadoCobro === 'PAGADA') {
+            <p class="break-all font-body-md text-[#006c52]">Referencia: {{ cuenta.referenciaPago }}</p>
+            <p class="font-body-md text-on-surface-variant">
+              Pagada el {{ cuenta.fechaPago | date: 'dd/MM/yyyy HH:mm' }}
+            </p>
+          }
+        </div>
+
+        <div class="mt-8 flex flex-wrap items-center gap-3">
+          @if (cuenta.puedePagar) {
+            <button type="button"
+              class="rounded-full bg-[#006c52] px-6 py-3 font-button text-button uppercase text-white hover:bg-[#00523e]"
+              (click)="pagar()">
+              Pagar
+            </button>
+          } @else if (cuenta.estadoCobro === 'PAGADA') {
+            <button type="button"
+              class="inline-flex items-center gap-2 rounded-full border border-[#006c52] px-6 py-3 font-button text-button uppercase text-[#006c52] hover:bg-[#d4f3e6]"
+              (click)="descargarComprobante()">
+              <span class="material-symbols-outlined text-base">download</span>
+              Descargar comprobante
+            </button>
+          } @else {
+            <span class="rounded-full bg-surface-container-low px-6 py-3 font-body-md text-on-surface-variant">Sin cargo</span>
+          }
+
+          <button type="button"
+            class="inline-flex items-center gap-2 rounded-full border border-outline-variant px-6 py-3 font-button text-button uppercase text-on-surface hover:bg-surface-container-low"
+            (click)="descargarFactura()">
+            <span class="material-symbols-outlined text-base">download</span>
+            Descargar factura
+          </button>
+        </div>
+      </section>
+    }
+  </main>
+
+  <app-footer-portal></app-footer-portal>
+</div>
