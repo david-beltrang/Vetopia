@@ -39,7 +39,7 @@ public class ConfiguracionRestController {
     }
 
     /** Consulta la tarifa diaria vigente. */
-    // TODO(Feature 13): restringir a ROL_ADMIN
+
     @Operation(summary = "Consulta la tarifa diaria de hospitalización")
     @GetMapping("/tarifa")
     public TarifaDTO obtenerTarifa() {
@@ -47,7 +47,7 @@ public class ConfiguracionRestController {
     }
 
     /** Actualiza la tarifa diaria de la clínica. */
-    // TODO(Feature 13): restringir a ROL_ADMIN
+
     @Operation(summary = "Actualiza la tarifa diaria de hospitalización")
     @PutMapping("/tarifa")
     public TarifaDTO actualizarTarifa(@Valid @RequestBody ActualizarTarifaDTO solicitud) {

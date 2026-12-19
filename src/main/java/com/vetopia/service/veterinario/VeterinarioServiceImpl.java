@@ -11,6 +11,7 @@ import com.vetopia.exception.ParametroInvalidoException;
 import com.vetopia.exception.RecursoNoEncontradoException;
 import com.vetopia.repository.VeterinarioRepository;
 import com.vetopia.repository.TratamientoRepository;
+import com.vetopia.repository.CitaRepository;
 
 // Esta clase implementa la interfaz VeterinarioService y define la lógica de negocio relacionada con veterinarios. Es el único punto al que los controladores acceden para obtener datos; a su vez, delega el acceso a datos en la capa repository.
 @Service
@@ -22,6 +23,9 @@ public class VeterinarioServiceImpl implements VeterinarioService {
 
     @Autowired
     private TratamientoRepository tratamientoRepository;
+
+    @Autowired
+    private CitaRepository citaRepository;
 
     // Devuelve todos los veterinarios registrados
     @Override
@@ -85,6 +89,8 @@ public class VeterinarioServiceImpl implements VeterinarioService {
         obtenerVeterinarioPorId(id);
         // Desvincula los tratamientos para que no sean eliminados en cascada.
         tratamientoRepository.findByVeterinarioId(id).forEach(tratamiento -> tratamiento.setVeterinario(null));
+        // Las citas del veterinario sí se eliminan: su FK no tiene cascada.
+        citaRepository.deleteByVeterinarioId(id);
         tratamientoRepository.flush();
         veterinarioRepository.deleteById(id);
     }

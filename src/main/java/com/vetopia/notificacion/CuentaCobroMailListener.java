@@ -37,7 +37,8 @@ public class CuentaCobroMailListener {
     @Autowired
     private CobroService cobroService;
 
-    @Autowired
+    /** Opcional: sin configuración SMTP la aplicación debe seguir arrancando. */
+    @Autowired(required = false)
     private JavaMailSender mailSender;
 
     @Value("${app.correo.enabled:true}")
@@ -84,6 +85,11 @@ public class CuentaCobroMailListener {
         if (!correoHabilitado) {
             return;
         }
+        if (mailSender == null) {
+            LOGGER.warn("No se envió la confirmación de la factura {}: JavaMailSender no está configurado.",
+                    evento.facturaId());
+            return;
+        }
         try {
             Factura factura = facturaRepository.findConDetallePorId(evento.facturaId())
                     .orElseThrow(() -> new RecursoNoEncontradoException(
@@ -100,12 +106,12 @@ public class CuentaCobroMailListener {
             SimpleMailMessage mensaje = new SimpleMailMessage();
             mensaje.setFrom(remitente);
             mensaje.setTo(correo);
-            mensaje.setSubject(nombreClinica + " - Pago simulado confirmado Nro. " + evento.facturaId());
+            mensaje.setSubject(nombreClinica + " - Pago confirmado Nro. " + evento.facturaId());
             mensaje.setText("Hola,\n\n"
-                    + "Confirmamos el pago simulado de la factura Nro. " + evento.facturaId()
+                    + "Confirmamos el pago de la factura Nro. " + evento.facturaId()
                     + " por " + factura.getTotal() + " COP.\n"
                     + "Referencia: " + evento.referenciaPago() + "\n\n"
-                    + "No se realizó ningún cargo real. Puedes descargar el comprobante desde:\n"
+                    + "Puedes descargar el comprobante desde:\n"
                     + enlace + "\n\n"
                     + "Gracias por confiar en " + nombreClinica + ".");
             mailSender.send(mensaje);
@@ -119,6 +125,10 @@ public class CuentaCobroMailListener {
 
     private void enviar(Long facturaId) {
         if (!correoHabilitado) {
+            return;
+        }
+        if (mailSender == null) {
+            LOGGER.warn("No se envió la cuenta de la factura {}: JavaMailSender no está configurado.", facturaId);
             return;
         }
         try {
@@ -140,8 +150,7 @@ public class CuentaCobroMailListener {
             mensaje.setText("Hola,\n\n"
                     + "Adjuntamos la cuenta de cobro de la factura Nro. " + facturaId
                     + " por un total de " + factura.getTotal() + " COP.\n\n"
-                    + "Puedes ver el detalle y realizar el pago simulado en:\n" + enlace + "\n\n"
-                    + "El pago es simulado: no se realizará ningún cargo real.\n\n"
+                    + "Puedes ver el detalle y realizar el pago en:\n" + enlace + "\n\n"
                     + "Gracias por confiar en " + nombreClinica + ".");
             mailSender.send(mensaje);
             cobroService.registrarEnvio(facturaId);

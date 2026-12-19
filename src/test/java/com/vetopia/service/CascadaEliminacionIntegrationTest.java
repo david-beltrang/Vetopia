@@ -11,8 +11,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 
+import com.vetopia.entities.Cita;
 import com.vetopia.entities.Droga;
 import com.vetopia.entities.Dueno;
+import com.vetopia.entities.EstadoCita;
 import com.vetopia.entities.Factura;
 import com.vetopia.entities.Tratamiento;
 import com.vetopia.entities.Veterinario;
@@ -20,6 +22,7 @@ import com.vetopia.entities.mascota.Mascota;
 import com.vetopia.entities.mascota.dominio_attr.DominioEspecie;
 import com.vetopia.entities.mascota.dominio_attr.DominioEstado;
 import com.vetopia.entities.mascota.dominio_attr.DominioSexo;
+import com.vetopia.repository.CitaRepository;
 import com.vetopia.repository.DrogaRepository;
 import com.vetopia.repository.DuenoRepository;
 import com.vetopia.repository.FacturaRepository;
@@ -27,6 +30,8 @@ import com.vetopia.repository.MascotaRepository;
 import com.vetopia.repository.TratamientoRepository;
 import com.vetopia.repository.VeterinarioRepository;
 import com.vetopia.service.dueno.DuenoService;
+
+import java.time.LocalDateTime;
 
 /** Regresión AC19: el borrado de un dueño elimina mascotas, tratamientos y facturas. */
 @SpringBootTest
@@ -54,15 +59,20 @@ class CascadaEliminacionIntegrationTest {
     @Autowired
     private VeterinarioRepository veterinarioRepository;
 
+    @Autowired
+    private CitaRepository citaRepository;
+
     private Long duenoId;
     private Long mascotaId;
     private Long tratamientoId;
     private Long facturaId;
     private Long drogaId;
     private Long veterinarioId;
+    private Long citaId;
 
     @AfterEach
     void limpiarDatos() {
+        citaRepository.deleteAllById(listaSegura(citaId));
         facturaRepository.deleteAllById( listaSegura(facturaId));
         tratamientoRepository.deleteAllById(listaSegura(tratamientoId));
         mascotaRepository.deleteAllById(listaSegura(mascotaId));
@@ -146,6 +156,49 @@ class CascadaEliminacionIntegrationTest {
         assertThat(mascotaRepository.findById(mascotaId)).isEmpty();
         assertThat(tratamientoRepository.findById(tratamientoId)).isEmpty();
         assertThat(facturaRepository.findById(facturaId)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Eliminar un dueño con citas agendadas también borra sus citas sin violar FK")
+    void eliminarDuenoConCitasEliminaLasCitas() {
+        Dueno dueno = duenoRepository.save(Dueno.builder()
+                .cedula("9199999903")
+                .nombre("Dueño AC19 con citas")
+                .correo("ac19.citas@vetopia.com")
+                .contrasena("clave123")
+                .celular("3919999903")
+                .build());
+        duenoId = dueno.getId();
+
+        Veterinario veterinario = veterinarioRepository.save(Veterinario.builder()
+                .cedula("9199999904")
+                .nombre("Veterinario AC19 Citas")
+                .correo("ac19.vet.citas@vetopia.com")
+                .contrasena("clave123")
+                .especialidad("Medicina General")
+                .numeroAtenciones(0)
+                .estado(DominioEstado.ACTIVO)
+                .build());
+        veterinarioId = veterinario.getId();
+
+        LocalDateTime inicio = LocalDateTime.now().plusDays(2).withHour(9).withMinute(0).withSecond(0).withNano(0);
+        Cita cita = citaRepository.save(Cita.builder()
+                .dueno(dueno)
+                .veterinario(veterinario)
+                .fechaHoraInicio(inicio)
+                .fechaHoraFin(inicio.plusMinutes(30))
+                .motivo("Consulta de cascada AC19")
+                .especialidad("Medicina General")
+                .estado(EstadoCita.CONFIRMADA)
+                .creadaEn(LocalDateTime.now())
+                .build());
+        citaId = cita.getId();
+
+        // Antes del arreglo esto reventaba con violación de FK sobre citas.dueno_id.
+        duenoService.eliminarCliente(duenoId);
+
+        assertThat(duenoRepository.findById(duenoId)).isEmpty();
+        assertThat(citaRepository.findById(citaId)).isEmpty();
     }
 
     /** Devuelve una lista vacía en lugar de una lista con un identificador nulo. */

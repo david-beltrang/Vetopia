@@ -24,7 +24,7 @@ import io.swagger.v3.oas.annotations.Operation;
 /** Cuentas de cobro y pago simulado del portal del cliente. */
 @RestController
 @RequestMapping("/api/cliente/cuentas")
-@CrossOrigin(origins = "http://localhost:4200")
+@CrossOrigin(origins = "http://localhost:4200", exposedHeaders = "Content-Disposition")
 public class CobroRestController {
 
     @Autowired
@@ -45,7 +45,7 @@ public class CobroRestController {
         return cobroService.obtenerDelCliente(facturaId, correoAutenticado());
     }
 
-    @Operation(summary = "Confirma un pago simulado sin mover dinero real")
+    @Operation(summary = "Confirma el pago de la cuenta de cobro")
     @PostMapping("/{facturaId}/pagar")
     public ComprobantePagoDTO pagar(@PathVariable Long facturaId) {
         return cobroService.pagarSimulado(facturaId, correoAutenticado());

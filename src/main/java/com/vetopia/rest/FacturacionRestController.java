@@ -25,7 +25,7 @@ import io.swagger.v3.oas.annotations.Operation;
 /** Endpoints de cuenta, alta facturada, consulta y descarga de facturas. */
 @RestController
 @RequestMapping("/api")
-@CrossOrigin(origins = "http://localhost:4200")
+@CrossOrigin(origins = "http://localhost:4200", exposedHeaders = "Content-Disposition")
 public class FacturacionRestController {
 
     @Autowired
@@ -35,7 +35,7 @@ public class FacturacionRestController {
     private FacturaPdfGenerator facturaPdfGenerator;
 
     /** Cuenta en tiempo real de la hospitalización de una mascota. */
-    // TODO(Feature 13): restringir a ROL_VETERINARIO
+
     @Operation(summary = "Calcula la cuenta parcial de una hospitalización sin persistir cambios")
     @GetMapping("/mascotas/{id}/cuenta")
     public CuentaDTO calcularCuenta(@PathVariable Long id) {
@@ -43,7 +43,7 @@ public class FacturacionRestController {
     }
 
     /** Da de alta la mascota y emite su factura. */
-    // TODO(Feature 13): restringir a ROL_VETERINARIO
+
     @Operation(summary = "Da de alta una mascota activa y emite su factura")
     @PostMapping("/mascotas/{id}/alta")
     public FacturaDTO darDeAlta(@PathVariable Long id) {
@@ -52,7 +52,6 @@ public class FacturacionRestController {
     }
 
     /** Lista las facturas emitidas para una mascota. */
-    // TODO(Feature 13): restringir a ROL_VETERINARIO o al dueño de la mascota
     @Operation(summary = "Lista las facturas de una mascota")
     @GetMapping("/mascotas/{id}/facturas")
     public List<FacturaResumenDTO> listarFacturas(@PathVariable Long id) {
@@ -60,7 +59,6 @@ public class FacturacionRestController {
     }
 
     /** Devuelve el detalle completo de una factura. */
-    // TODO(Feature 13): restringir a ROL_VETERINARIO o al dueño de la mascota
     @Operation(summary = "Obtiene el detalle de una factura")
     @GetMapping("/facturas/{id}")
     public FacturaDTO obtenerFactura(@PathVariable Long id) {
@@ -68,7 +66,6 @@ public class FacturacionRestController {
     }
 
     /** Genera el PDF de una factura para descargar en el navegador. */
-    // TODO(Feature 13): restringir a ROL_VETERINARIO o al dueño de la mascota
     @Operation(summary = "Descarga una factura en formato PDF")
     @GetMapping("/facturas/{id}/pdf")
     public ResponseEntity<byte[]> descargarPdf(@PathVariable Long id) {

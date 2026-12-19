@@ -23,6 +23,7 @@ import io.swagger.v3.oas.annotations.Operation;
 
 import com.vetopia.dto.DuenoDTO;
 import com.vetopia.entities.Dueno;
+import com.vetopia.exception.ParametroInvalidoException;
 import com.vetopia.entities.UserEntity;
 import com.vetopia.entities.mascota.Mascota;
 import com.vetopia.repository.UserRepository;
@@ -120,33 +121,35 @@ public class DuenoRestController {
 
     //http://localhost:8090/dueno
     // Devuelve el cliente con el id ya asignado por la base de datos, porque
-    // el frontend lo necesita para registrar sus mascotas justo después
+    // el frontend lo necesita para registrar sus mascotas justo después.
+    // Transaccional: si la validación del service rechaza el alta, también se
+    // revierte la creación del usuario de credenciales (sin huérfanos).
     @Operation(summary = "Registra un nuevo cliente")
     @PostMapping
-    public ResponseEntity<Dueno> agregar(@RequestBody Dueno dueno) {
+    @org.springframework.transaction.annotation.Transactional
+    public ResponseEntity<DuenoDTO> agregar(@RequestBody Dueno dueno) {
 
         if (userRepository.existsByUsername(dueno.getCorreo())) {
-            return new ResponseEntity<Dueno>(dueno, HttpStatus.BAD_REQUEST);
+            throw new ParametroInvalidoException("Ya existe un usuario con ese correo.");
         }
 
         UserEntity userEntity = customUserDetailService.DuenoToUser(dueno);
         dueno.setUser(userEntity);
         Dueno newDueno = duenoService.registrarClienteActivo(dueno);
-    
+
         if(newDueno == null) {
-            return new ResponseEntity<Dueno>(newDueno, HttpStatus.BAD_REQUEST);
+            return new ResponseEntity<DuenoDTO>(DuenoDTO.from(newDueno), HttpStatus.BAD_REQUEST);
         }
-        return new ResponseEntity<Dueno>(newDueno, HttpStatus.CREATED);
+        return new ResponseEntity<DuenoDTO>(DuenoDTO.from(newDueno), HttpStatus.CREATED);
     }
 
     //http://localhost:8090/dueno/1
-    // El id viaja en la URL, así que JPA actualiza el registro existente
+    // El service hace el merge sobre la entidad existente: conserva el user de
+    // credenciales y la contraseña actual salvo que el form envíe una nueva.
     @Operation(summary = "Actualiza un cliente existente")
     @PutMapping("/{id}")
     public ResponseEntity<DuenoDTO> actualizar(@PathVariable Long id, @RequestBody Dueno dueno) {
-        dueno.setId(id);
-        duenoService.guardar(dueno);
-        Dueno duenoActualizado = duenoService.obtenerDuenoPorId(id);
+        Dueno duenoActualizado = duenoService.actualizarCliente(id, dueno);
         return ResponseEntity.ok(DuenoDTO.from(duenoActualizado));
     }
 

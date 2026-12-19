@@ -13,11 +13,11 @@ public class ProveedorPagoSimulado implements ProveedorPago {
 
     @Override
     public String generarReferencia(Long facturaId, long total) {
-        return "SIM-" + facturaId + "-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        return "VT-" + facturaId + "-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
     }
 
     @Override
     public String getNombre() {
-        return "Pago simulado (sin cargo)";
+        return "Vetopia";
     }
 }

@@ -95,6 +95,11 @@ public class Factura {
     @Version
     private Long version;
 
+    /** Factura sembrada solo para demostración; se excluye del resumen administrativo. */
+    @Builder.Default
+    @Column(nullable = false)
+    private boolean esDemo = false;
+
     /** Tratamientos facturados en esta hospitalización. */
     @Builder.Default
     @JsonIgnore

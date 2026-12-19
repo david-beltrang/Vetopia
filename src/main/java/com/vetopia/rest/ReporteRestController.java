@@ -27,7 +27,7 @@ import jakarta.validation.constraints.Min;
 /** Endpoints de descarga de historial, ventas e inventario en PDF o Excel. */
 @RestController
 @RequestMapping("/api/reportes")
-@CrossOrigin(origins = "http://localhost:4200")
+@CrossOrigin(origins = "http://localhost:4200", exposedHeaders = "Content-Disposition")
 @Validated
 @Tag(name = "Reportes", description = "Exportación de historial médico, ventas e inventario")
 public class ReporteRestController {

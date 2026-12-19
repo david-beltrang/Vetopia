@@ -30,7 +30,7 @@ public class InventarioRestController {
     private InventarioService inventarioService;
 
     /** Lista los medicamentos que están por debajo de su umbral mínimo. */
-    // TODO(Feature 13): restringir a ROL_ADMIN
+
     @Operation(summary = "Lista las alertas de inventario por debajo del umbral mínimo")
     @GetMapping("/inventario/alertas")
     public List<AlertaInventarioDTO> obtenerAlertas() {
@@ -38,7 +38,7 @@ public class InventarioRestController {
     }
 
     /** Cambia el umbral mínimo de un medicamento del inventario. */
-    // TODO(Feature 13): restringir a ROL_ADMIN
+
     @Operation(summary = "Actualiza el umbral mínimo de un medicamento")
     @PutMapping("/medicamentos/{id}/umbral")
     public ResponseEntity<Void> actualizarUmbral(@PathVariable Long id,

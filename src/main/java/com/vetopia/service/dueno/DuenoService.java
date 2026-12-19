@@ -21,6 +21,10 @@ public interface DuenoService {
     // resultante para poder obtener su id tras el guardado
     Dueno registrarClienteActivo(Dueno dueno);
 
+    // Actualiza un cliente existente conservando sus credenciales (user) y
+    // su contraseña actual salvo que el formulario envíe una nueva.
+    Dueno actualizarCliente(Long id, Dueno datos);
+
     void eliminarCliente(Long id);
 
     // Busca un dueño por correo y contraseña (para login)

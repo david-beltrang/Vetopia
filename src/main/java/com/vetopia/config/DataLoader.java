@@ -283,11 +283,11 @@ public class DataLoader implements CommandLineRunner {
                 continue;
             }
             int unidadesDisponibles = Integer.parseInt(d[3].trim());
-            // Dos medicamentos de ejemplo quedan deliberadamente bajo el umbral
-            // para que el dashboard muestre alertas desde el primer arranque. El
-            // resto usa un umbral bajo: el Excel trae entre 1 y 10 unidades, así
-            // que con 10 todos saldrían "BAJO" y el inventario no informaría nada.
-            int umbralMinimo = filaValida < 2 ? Math.max(15, unidadesDisponibles + 5) : 3;
+            // Ocho medicamentos de ejemplo quedan deliberadamente bajo el umbral
+            // para que el dashboard muestre alertas desde el primer arranque sin
+            // llenar la tabla con cientos de filas. El resto solo alerta si llega
+            // a 0 unidades, así el reporte sigue siendo informativo.
+            int umbralMinimo = filaValida < 8 ? Math.max(15, unidadesDisponibles + 5) : 0;
             drogaRepository.save(Droga.builder()
                     .nombre(d[0])
                     .precioCompra(Long.parseLong(d[1].trim()))
@@ -473,8 +473,9 @@ public class DataLoader implements CommandLineRunner {
                 .fechaEnvioCuenta(enviada ? periodo.atDay(15).atStartOfDay() : null)
                 .intentosEnvio(enviada ? 1 : 0)
                 .fechaPago(pagada ? periodo.atDay(16).atStartOfDay() : null)
-                .referenciaPago(pagada ? "SIM-DEMO-" + periodo.toString().replace("-", "") + "-" + indice : null)
+                .referenciaPago(pagada ? "VT-DEMO-" + periodo.toString().replace("-", "") + "-" + indice : null)
                 .valorPagado(pagada ? total : null)
+                .esDemo(true)
                 .build());
         for (Tratamiento tratamiento : facturables) {
             tratamiento.setFactura(factura);

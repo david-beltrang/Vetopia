@@ -33,11 +33,11 @@ public class ComprobantePdfGenerator {
             PdfWriter.getInstance(documento, salida);
             documento.open();
             documento.add(PdfComponentes.cabecera(
-                    "COMPROBANTE DE PAGO SIMULADO",
+                    "COMPROBANTE DE PAGO",
                     "Factura Nro. " + comprobante.facturaId()));
             documento.add(new Paragraph(" "));
             documento.add(new Paragraph(
-                    "Este documento acredita un pago simulado. No se realizó ningún cargo real.",
+                    "Este documento acredita el pago de la cuenta de cobro.",
                     PdfComponentes.SECCION));
             documento.add(new Paragraph(" "));
 
@@ -47,7 +47,6 @@ public class ComprobantePdfGenerator {
             agregarFila(datos, "Factura", "Nro. " + comprobante.facturaId());
             agregarFila(datos, "Valor pagado", FormatoMoneda.copConSufijo(comprobante.total()));
             agregarFila(datos, "Fecha y hora", formatear(comprobante.fechaPago()));
-            agregarFila(datos, "Proveedor", "Simulado (sin cargo)");
             documento.add(datos);
             documento.add(new Paragraph(" "));
             documento.add(new Paragraph(comprobante.mensaje(), PdfComponentes.NORMAL));

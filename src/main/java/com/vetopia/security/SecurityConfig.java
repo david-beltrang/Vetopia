@@ -33,19 +33,50 @@ public class SecurityConfig {
             .csrf(AbstractHttpConfigurer::disable)
             .headers(headers -> headers.frameOptions(frame -> frame.disable()))
             .authorizeHttpRequests(requests -> requests
-                .requestMatchers("/h2/**").permitAll()
-                .requestMatchers("/dueno/login").permitAll()
-                .requestMatchers("/veterinario/login").permitAll()
-                .requestMatchers("/dueno/details").authenticated()
-                .requestMatchers("/veterinario/details").authenticated()
+                .requestMatchers("/h2/**", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
+                // Login público; la validación de sesión exige token.
+                .requestMatchers("/dueno/login", "/veterinario/login", "/administrador/login", "/auth/login").permitAll()
+                .requestMatchers("/dueno/details", "/veterinario/details").authenticated()
                 .requestMatchers("/auth/validate").authenticated()
+                // Escritura de clientes y mascotas: personal veterinario.
                 .requestMatchers(HttpMethod.POST, "/dueno").access(conTokenYRol("VETERINARIO"))
                 .requestMatchers(HttpMethod.PUT, "/dueno/**").access(conTokenYRol("VETERINARIO"))
                 .requestMatchers(HttpMethod.DELETE, "/dueno/**").access(conTokenYRol("VETERINARIO"))
                 .requestMatchers(HttpMethod.POST, "/mascota").access(conTokenYRol("VETERINARIO"))
                 .requestMatchers(HttpMethod.PUT, "/mascota/**").access(conTokenYRol("VETERINARIO"))
                 .requestMatchers(HttpMethod.DELETE, "/mascota/**").access(conTokenYRol("VETERINARIO"))
+                // Consulta de catálogos y recursos: cualquier usuario con sesión.
+                .requestMatchers(HttpMethod.GET, "/dueno/**").authenticated()
+                .requestMatchers(HttpMethod.GET, "/mascota/**").authenticated()
+                // Veterinarios: escribir o eliminar solo lo decide el administrador.
                 .requestMatchers(HttpMethod.POST, "/veterinario").access(conTokenYRol("ADMIN"))
+                .requestMatchers(HttpMethod.PUT, "/veterinario/**").access(conTokenYRol("ADMIN"))
+                .requestMatchers(HttpMethod.DELETE, "/veterinario/**").access(conTokenYRol("ADMIN"))
+                .requestMatchers(HttpMethod.GET, "/veterinario/**").authenticated()
+                // Tratamientos: el descuento de inventario es del personal veterinario.
+                .requestMatchers("/tratamiento/asignar").access(conTokenYRol("VETERINARIO"))
+                .requestMatchers(HttpMethod.POST, "/tratamiento").access(conTokenYRol("VETERINARIO"))
+                .requestMatchers(HttpMethod.PUT, "/tratamiento/**").access(conTokenYRol("VETERINARIO"))
+                .requestMatchers(HttpMethod.DELETE, "/tratamiento/**").access(conTokenYRol("VETERINARIO"))
+                .requestMatchers(HttpMethod.GET, "/tratamiento/**").authenticated()
+                // Citas: cada rol solo ve y opera su propio ámbito.
+                .requestMatchers("/cita/clasificar-motivo").authenticated()
+                .requestMatchers("/cita/especialidades").authenticated()
+                .requestMatchers("/cita/disponibilidad").authenticated()
+                .requestMatchers(HttpMethod.POST, "/cita").access(conTokenYRol("DUENO"))
+                .requestMatchers("/cita/dueno/**").access(conTokenYRol("DUENO"))
+                .requestMatchers("/cita/veterinario/**").access(conTokenYRol("VETERINARIO"))
+                .requestMatchers("/cita/administracion").access(conTokenYRol("ADMIN"))
+                .requestMatchers("/cita/*/cancelar-administrador").access(conTokenYRol("ADMIN"))
+                .requestMatchers("/cita/*/estado").access(conTokenYRol("VETERINARIO"))
+                .requestMatchers("/cita/*/cancelar").access(conTokenYRol("DUENO"))
+                .requestMatchers("/cita/**").authenticated()
+                // Drogas: consulta con sesión; escritura solo del administrador.
+                .requestMatchers(HttpMethod.GET, "/droga/**").authenticated()
+                .requestMatchers("/droga/**").access(conTokenYRol("ADMIN"))
+                // KPIs y gestión de administradores: solo el administrador.
+                .requestMatchers("/dashboard/**").access(conTokenYRol("ADMIN"))
+                .requestMatchers("/administrador/**").access(conTokenYRol("ADMIN"))
                 // Los endpoints nuevos de administración exigen JWT y autoridad ADMIN.
                 .requestMatchers("/api/admin/**").access(conTokenYRol("ADMIN"))
                 // El portal del cliente solo expone cuentas de cobro al rol DUENO.
@@ -66,8 +97,8 @@ public class SecurityConfig {
                 .requestMatchers("/api/reportes/inventario/**").access(conTokenYRol("ADMIN"))
                 .requestMatchers("/api/reportes/cobros").access(conTokenYRol("ADMIN"))
                 .requestMatchers("/api/reportes/cobros/**").access(conTokenYRol("ADMIN"))
-                .requestMatchers("/mascota/**").authenticated()
-                .anyRequest().permitAll()
+                // Por defecto, nada se expone sin sesión.
+                .anyRequest().authenticated()
             )
             .exceptionHandling(exception -> exception.authenticationEntryPoint(jwtAuthEntryPoint));
 

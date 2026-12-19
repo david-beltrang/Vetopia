@@ -252,11 +252,10 @@ public class DataLoaderTest implements CommandLineRunner {
                 continue;
             }
             int unidadesDisponibles = Integer.parseInt(d[3].trim());
-            // Dos medicamentos de ejemplo quedan deliberadamente bajo el umbral
-            // para que las pruebas del dashboard tengan alertas reales. El resto
-            // usa un umbral bajo; con 10 todos los medicamentos del Excel saldrían
-            // "BAJO" y el reporte de inventario no sería informativo.
-            int umbralMinimo = filaValida < 2 ? Math.max(15, unidadesDisponibles + 5) : 3;
+            // Ocho medicamentos de ejemplo quedan deliberadamente bajo el umbral
+            // para que las pruebas del dashboard tengan alertas reales sin llenar
+            // la tabla. El resto solo alerta si llega a 0 unidades.
+            int umbralMinimo = filaValida < 8 ? Math.max(15, unidadesDisponibles + 5) : 0;
             drogaRepository.save(Droga.builder()
                     .nombre(d[0])
                     .precioCompra(Long.parseLong(d[1].trim()))
@@ -437,8 +436,9 @@ public class DataLoaderTest implements CommandLineRunner {
                 .fechaEnvioCuenta(enviada ? periodo.atDay(15).atStartOfDay() : null)
                 .intentosEnvio(enviada ? 1 : 0)
                 .fechaPago(pagada ? periodo.atDay(16).atStartOfDay() : null)
-                .referenciaPago(pagada ? "SIM-DEMO-" + periodo.toString().replace("-", "") + "-" + indice : null)
+                .referenciaPago(pagada ? "VT-DEMO-" + periodo.toString().replace("-", "") + "-" + indice : null)
                 .valorPagado(pagada ? total : null)
+                .esDemo(true)
                 .build());
         for (Tratamiento tratamiento : facturables) {
             tratamiento.setFactura(factura);

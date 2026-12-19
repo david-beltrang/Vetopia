@@ -30,8 +30,7 @@ import com.vetopia.service.seguridad.AccesoMascotaService;
 public class CobroServiceImpl implements CobroService {
 
     private static final Logger LOGGER = LoggerFactory.getLogger(CobroServiceImpl.class);
-    private static final String MENSAJE_COMPROBANTE =
-            "Pago simulado confirmado. No se realizó ningún cargo real.";
+    private static final String MENSAJE_COMPROBANTE = "Pago confirmado correctamente.";
 
     @Autowired
     private FacturaRepository facturaRepository;
@@ -89,7 +88,7 @@ public class CobroServiceImpl implements CobroService {
         factura.setReferenciaPago(referencia);
         factura.setValorPagado(factura.getTotal());
 
-        LOGGER.info("Pago simulado confirmado factura={} referencia={}", factura.getId(), referencia);
+        LOGGER.info("Pago confirmado factura={} referencia={}", factura.getId(), referencia);
         eventPublisher.publishEvent(new PagoConfirmadoEvent(factura.getId(), referencia));
         return construirComprobante(factura, MENSAJE_COMPROBANTE);
     }
@@ -185,7 +184,7 @@ public class CobroServiceImpl implements CobroService {
 
     private ComprobantePagoDTO construirComprobante(Factura factura, String mensaje) {
         String referencia = factura.getReferenciaPago() == null
-                ? "SIM-" + factura.getId() : factura.getReferenciaPago();
+                ? "VT-" + factura.getId() : factura.getReferenciaPago();
         return new ComprobantePagoDTO(
                 referencia,
                 factura.getId(),

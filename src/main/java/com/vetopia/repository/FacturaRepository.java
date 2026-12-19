@@ -25,11 +25,14 @@ public interface FacturaRepository extends JpaRepository<Factura, Long> {
             + "ORDER BY f.fechaEmision DESC")
     List<Factura> findByMascotaDuenoIdOrderByFechaEmisionDesc(@Param("duenoId") Long duenoId);
 
-    /** Cantidad de facturas en un estado de cobro. */
-    long countByEstadoCobro(EstadoCobro estadoCobro);
+    /** Cantidad de facturas reales en un estado de cobro; ignora las semilla demo. */
+    @Query("SELECT COUNT(f) FROM Factura f "
+            + "WHERE f.estadoCobro = :estadoCobro AND f.esDemo = false")
+    long countByEstadoCobro(@Param("estadoCobro") EstadoCobro estadoCobro);
 
-    /** Total pendiente de cobro, usado en el panel administrativo. */
-    @Query("SELECT COALESCE(SUM(f.total), 0L) FROM Factura f WHERE f.estadoCobro = :estadoCobro")
+    /** Total pendiente real, usado en el panel administrativo; ignora las semilla demo. */
+    @Query("SELECT COALESCE(SUM(f.total), 0L) FROM Factura f "
+            + "WHERE f.estadoCobro = :estadoCobro AND f.esDemo = false")
     long sumTotalByEstadoCobro(@Param("estadoCobro") EstadoCobro estadoCobro);
 
     /**

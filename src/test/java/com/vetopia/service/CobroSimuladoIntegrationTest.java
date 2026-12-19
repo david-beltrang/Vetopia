@@ -112,7 +112,7 @@ class CobroSimuladoIntegrationTest {
         assertThat(cuenta.puedePagar()).isTrue();
 
         ComprobantePagoDTO comprobante = cobroService.pagarSimulado(facturaPropia.getId(), dueno.getCorreo());
-        assertThat(comprobante.referenciaPago()).startsWith("SIM-" + facturaPropia.getId() + "-");
+        assertThat(comprobante.referenciaPago()).startsWith("VT-" + facturaPropia.getId() + "-");
         assertThat(comprobante.total()).isEqualTo(facturaPropia.getTotal());
 
         Factura pagada = facturaRepository.findById(facturaPropia.getId()).orElseThrow();

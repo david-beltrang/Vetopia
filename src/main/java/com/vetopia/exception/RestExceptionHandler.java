@@ -108,6 +108,18 @@ public class RestExceptionHandler {
         return construir(HttpStatus.UNAUTHORIZED, ex.getMessage(), request);
     }
 
+    // 400: un dato excede el tamaño de una columna o viola una restricción de
+    // integridad (por ejemplo, una cédula de más de 10 dígitos). Se responde
+    // con un mensaje amigable en lugar del detalle SQL.
+    @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponse> manejarIntegridad(org.springframework.dao.DataIntegrityViolationException ex,
+            HttpServletRequest request) {
+        LOGGER.warn("Violación de integridad al procesar {}: {}", request.getRequestURI(), ex.getMessage());
+        return construir(HttpStatus.BAD_REQUEST,
+                "Alguno de los datos excede el tamaño permitido o ya existe en el sistema. Verifica la información.",
+                request);
+    }
+
     // 500: red de seguridad para lo que no anticipamos. No se devuelve el
     // mensaje original porque podría filtrar detalles internos (SQL, rutas...).
     @ExceptionHandler(Exception.class)
